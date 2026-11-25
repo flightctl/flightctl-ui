@@ -9,18 +9,18 @@ const FindPendingDevicesStep = ({ hasPendingDevices }: { hasPendingDevices: bool
 
   return (
     <>
-      <StepHeader title={t('Find devices pending approval')} />
+      <StepHeader title={t('Find devices that need review')} />
       <StepBody>
         {hasPendingDevices
           ? t(
-              'When a device boots for the first time, it stays in Devices pending approval panel until approved. Each row shows the device alias, name, and when the request was created.',
+              'When a device boots for the first time, it appears under Device onboarding until approved. Each row shows the alias, name, request status, and when the request was submitted.',
             )
           : t(
-              'When a device boots for the first time, it stays in Devices pending approval panel until approved. The panel is empty right now. Once a device requests enrollment, each row will show the device alias, name, and when the request was created.',
+              'When a device boots for the first time, it appears under Device onboarding until approved. The Onboarding requests list is empty right now. Once a device requests enrollment, each row will show the alias, name, request status, and when the request was submitted.',
             )}
       </StepBody>
       {hasPendingDevices ? (
-        <StepHint>{t('Check the pending requests panel above the enrolled devices table.')}</StepHint>
+        <StepHint>{t('Open the Device onboarding tab to review onboarding requests.')}</StepHint>
       ) : (
         <PendingDeviceListPreview />
       )}

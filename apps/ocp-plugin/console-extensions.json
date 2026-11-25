@@ -253,8 +253,32 @@
     "type": "console.page/route",
     "properties": {
       "exact": true,
+      "path": ["/edge/enrollmentrequests"],
+      "component": { "$codeRef": "EnrollmentRequestsPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
       "path": ["/edge/enroll/:enrollmentRequestId", "/edge/enrollmentrequests/:enrollmentRequestId"],
       "component": { "$codeRef": "EnrollmentRequestDetailsPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
+      "path": ["/edge/approvalpolicies"],
+      "component": { "$codeRef": "ApprovalPoliciesPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
+      "path": ["/edge/certificates"],
+      "component": { "$codeRef": "CertificatesPage" }
     }
   },
   {

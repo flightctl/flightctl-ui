@@ -103,7 +103,7 @@ const resourceKindLabel = (t: TFunction, resourceKind: ResourceKind | undefined)
     case ResourceKind.DEVICE:
       return t('Device');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('Enrollment request');
+      return t('Onboarding request');
     case ResourceKind.CERTIFICATE_SIGNING_REQUEST:
       return t('Certificate signing request');
     case ResourceKind.FLEET:

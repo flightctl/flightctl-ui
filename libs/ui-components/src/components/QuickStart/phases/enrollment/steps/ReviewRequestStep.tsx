@@ -10,9 +10,7 @@ const ReviewRequestStep = ({ canViewEr, canApprove }: { canViewEr: boolean; canA
     return (
       <>
         <StepHeader title={t('Enrollment details')} />
-        <StepBody>
-          {t('You do not have permission to view details for devices pending approval or to approve them.')}
-        </StepBody>
+        <StepBody>{t('You do not have permission to view or approve onboarding requests.')}</StepBody>
       </>
     );
   }
@@ -23,13 +21,13 @@ const ReviewRequestStep = ({ canViewEr, canApprove }: { canViewEr: boolean; canA
       <StepBody>
         {canViewEr &&
           t(
-            'Click a device pending approval to review system information, requested labels, and the certificate signing request.',
+            'Click an onboarding request to review system information, requested labels, and the certificate signing request.',
           )}
         {canApprove && (
           <span className="pf-v6-u-ml-xs">{t('Verify it matches the device you booted before approving.')}</span>
         )}
       </StepBody>
-      <StepHint>{t('Select a request in the pending devices panel to open its details.')}</StepHint>
+      <StepHint>{t('Select a request under Onboarding requests to open its details.')}</StepHint>
     </>
   );
 };

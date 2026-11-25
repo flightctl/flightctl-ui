@@ -56,6 +56,13 @@ export const useDeviceBackendFilters = () => {
   } = useAppContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramsRef = React.useRef(searchParams);
+  // Keep the ref in sync with URL changes made outside this hook (e.g. the Devices tab
+  // switcher toggling `tab`). Runs post-commit, so same-tick batched setters still read
+  // the ref each setter just wrote; this only prevents later writes from rebuilding the
+  // URL from a stale snapshot.
+  React.useEffect(() => {
+    paramsRef.current = searchParams;
+  }, [searchParams]);
   const ownerFleets = searchParams.getAll(FilterSearchParams.Fleet) || undefined;
   const onlyFleetless = searchParams.get(FilterSearchParams.OnlyFleetless) === 'true';
 

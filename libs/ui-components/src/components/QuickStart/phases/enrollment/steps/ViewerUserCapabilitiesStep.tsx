@@ -22,10 +22,10 @@ const ViewerUserCapabilitiesStep = ({
     capabilities.push(t('View enrolled device health and status in the devices table'));
   }
   if (canListEnrollmentRequests) {
-    capabilities.push(t('View pending enrollment requests in the panel above the table'));
+    capabilities.push(t('View onboarding requests on the Device onboarding tab'));
   }
   if (canViewDevice) {
-    capabilities.push(t('Open enrolled and pending devices detail pages to review configuration and status'));
+    capabilities.push(t('Open enrolled device and onboarding request detail pages to review configuration and status'));
   }
 
   return (
@@ -38,7 +38,7 @@ const ViewerUserCapabilitiesStep = ({
       )}
       <StepBody>
         {t(
-          'Flashing devices, approving enrollment requests, and adding devices are handled by an administrator or operator and your administrator or image builder.',
+          'Flashing devices, approving onboarding requests, and adding devices are handled by an administrator or operator and your administrator or image builder.',
         )}
       </StepBody>
     </>

@@ -31,6 +31,8 @@ export const appRoutes = {
   [ROUTE.RESOURCE_SYNC_DETAILS]: '/devicemanagement/resourcesyncs',
   [ROUTE.ENROLLMENT_REQUESTS]: '/devicemanagement/enrollmentrequests',
   [ROUTE.ENROLLMENT_REQUEST_DETAILS]: '/devicemanagement/enrollmentrequests',
+  [ROUTE.APPROVAL_POLICIES]: '/devicemanagement/approvalpolicies',
+  [ROUTE.CERTIFICATES]: '/devicemanagement/certificates',
   [ROUTE.COMMAND_LINE_TOOLS]: '/command-line-tools',
   [ROUTE.AUTH_PROVIDERS]: '/admin/authproviders',
   [ROUTE.AUTH_PROVIDER_CREATE]: '/admin/authproviders/create',

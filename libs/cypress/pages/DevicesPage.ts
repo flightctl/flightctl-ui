@@ -8,7 +8,8 @@ export class DevicesPage {
   }
 
   static visit() {
-    cy.visit(`/devicemanagement/devices`);
+    // Pending filter matches Tasks "needs review" and keeps Approve + multi-page fixtures working.
+    cy.visit(`/devicemanagement/devices?tab=onboarding&erSt=Pending`);
   }
 
   get body() {
@@ -40,7 +41,7 @@ export class DevicesPage {
   }
 
   get firstEnrollmentRequestDetailsLink() {
-    return this.firstEnrollmentRequestRow.find('a');
+    return cy.get('[data-testid="enrollment-request-review-button-0"]');
   }
 
   get pendingEnrollmentRequestsNextPage() {

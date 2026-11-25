@@ -18,7 +18,7 @@ const getResourceTypeLabel = (t: TFunction, resourceType: DeleteResourceType) =>
     case ResourceKind.DEVICE:
       return t('device');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('pending device');
+      return t('onboarding request');
     case ResourceKind.RESOURCE_SYNC:
       return t('resource sync');
   }

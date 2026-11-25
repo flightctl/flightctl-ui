@@ -11,7 +11,7 @@ const BootDeviceStep = () => {
       <StepHeader title={t('Boot the device or VM')} />
       <StepBody>
         {t(
-          'Write the downloaded disk image to your edge device (USB stick, SD card, or network boot), or load it into a virtual machine. When the device powers on for the first time, it contacts the control plane and appears as a device pending approval.',
+          'Write the downloaded disk image to your edge device (USB stick, SD card, or network boot), or load it into a virtual machine. When the device powers on for the first time, it contacts the control plane and appears under Device onboarding as a request that needs review.',
         )}
       </StepBody>
       <StepHint>

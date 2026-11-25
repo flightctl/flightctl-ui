@@ -28,7 +28,7 @@ export const getConfirmDeleteLabel = (t: TFunction, resourceType: DeleteModalRes
     case ResourceKind.DEVICE:
       return t('Delete device?');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('Delete enrollment request?');
+      return t('Delete onboarding request?');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync?');
     default:
@@ -47,7 +47,7 @@ export const getDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceTy
     case ResourceKind.DEVICE:
       return t('Delete device');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('Delete enrollment request');
+      return t('Delete onboarding request');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync');
     default:
