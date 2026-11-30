@@ -9,10 +9,10 @@ import {
   StackItem,
 } from '@patternfly/react-core';
 
-import type { Device, Fleet } from '@flightctl/types';
+import { type Device, type Fleet, OsModeType } from '@flightctl/types';
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { useDeviceOwnerFleet } from '../../../../hooks/useDeviceOwnerFleet';
-import { hasPackageModeCapability } from '../../../../utils/capabilities';
+import { getDeviceOsMode } from '../../../../utils/capabilities';
 import RepositorySourceDescriptionList from '../../../Repository/RepositoryDetails/RepositorySourceList';
 import ConfigurationSourcesHeader from '../../../Repository/RepositoryDetails/ConfigurationSourcesHeader';
 import DeviceOs from '../DeviceOs';
@@ -40,7 +40,7 @@ const DeviceOsImageSection = ({
   const { t } = useTranslation();
   const osSpec = ownerFleet?.spec?.template?.spec?.os || device.spec?.os;
   const hasImageInSpec = osSpec?.image || osSpec?.catalogItemRef;
-  const isPackageMode = hasPackageModeCapability(device);
+  const isPackageMode = getDeviceOsMode(device.status) === OsModeType.OsModePackage;
 
   const showPackageModeInfo = isPackageMode && !ownerFleetError;
   if (showPackageModeInfo && !hasImageInSpec) {

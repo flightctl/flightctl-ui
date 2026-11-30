@@ -19,7 +19,14 @@ import { CatalogItemCategory } from '@flightctl/types/alpha';
 import { load } from 'js-yaml';
 import { Trans } from 'react-i18next';
 
-import type { ApplicationProviderSpec, Device, Fleet, ImageOrCatalogItemRefSpec, PatchRequest } from '@flightctl/types';
+import {
+  type ApplicationProviderSpec,
+  type Device,
+  type Fleet,
+  type ImageOrCatalogItemRefSpec,
+  OsModeType,
+  type PatchRequest,
+} from '@flightctl/types';
 import ErrorBoundary from '../../common/ErrorBoundary';
 import { getErrorMessage } from '../../../utils/error';
 import { buildCatalogItemRef, getAppCatalogItemRef, getAppPatches, getCurrentVersion } from '../../../utils/catalog';
@@ -34,7 +41,7 @@ import { usePermissionsContext } from '../../common/PermissionsContext';
 import PageWithPermissions from '../../common/PageWithPermissions';
 import { RESOURCE, VERB } from '../../../types/rbac';
 import { CatalogItemLabel } from '../CatalogItemDetails';
-import { hasPackageModeCapability } from '../../../utils/capabilities';
+import { getDeviceOsMode } from '../../../utils/capabilities';
 import { appendJSONPatch } from '../../../utils/patches/patch';
 import { type CatalogEditWizardMode, getEditWizardMode } from '../../../utils/catalog';
 import { commonQueries } from '../../../utils/query';
@@ -296,7 +303,7 @@ export const EditDeviceWizard = () => {
     endpoint: `devices/${deviceId}`,
   });
 
-  const hasPackageMode = device ? hasPackageModeCapability(device) : undefined;
+  const hasPackageMode = getDeviceOsMode(device?.status) === OsModeType.OsModePackage;
   return (
     <PageWithPermissions allowed={canGetItem} loading={permissionsLoading}>
       <EditWizard

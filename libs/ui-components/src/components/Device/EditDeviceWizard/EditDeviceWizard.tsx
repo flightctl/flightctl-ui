@@ -12,13 +12,13 @@ import {
   WizardStep,
 } from '@patternfly/react-core';
 
-import { type Device } from '@flightctl/types';
+import { type Device, OsModeType } from '@flightctl/types';
 import { getUpdatePolicyValues } from '../../Fleet/CreateFleet/fleetSpecUtils';
 import { type EditDeviceFormValues, UpdateMode } from './../../../types/deviceSpec';
 import { getErrorMessage } from '../../../utils/error';
 import { fromAPILabel } from '../../../utils/labels';
 import { getEditDisabledReason } from '../../../utils/devices';
-import { hasPackageModeCapability } from '../../../utils/capabilities';
+import { getDeviceOsMode } from '../../../utils/capabilities';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { Link, ROUTE, useNavigate } from '../../../hooks/useNavigate';
 import LeaveFormConfirmation from '../../common/LeaveFormConfirmation';
@@ -98,7 +98,7 @@ const EditDeviceWizard = () => {
   } else if (device) {
     const registerMicroShift = hasMicroshiftRegistrationConfig(device.spec);
     const updatePolicyValues = getUpdatePolicyValues(device.spec?.updatePolicy);
-    const isOsPackageMode = hasPackageModeCapability(device);
+    const isOsPackageMode = getDeviceOsMode(device.status) === OsModeType.OsModePackage;
     body = (
       <CatalogItemsProvider spec={device.spec}>
         <Formik<EditDeviceFormValues>

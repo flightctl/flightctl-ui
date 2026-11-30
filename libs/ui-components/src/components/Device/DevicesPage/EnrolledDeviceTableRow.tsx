@@ -6,6 +6,7 @@ import type { Device } from '@flightctl/types';
 import DeviceFleet from '../DeviceDetails/DeviceFleet';
 import { getDecommissionDisabledReason, getEditDisabledReason, getResumeDisabledReason } from '../../../utils/devices';
 import { getDisabledTooltipProps } from '../../../utils/tooltip';
+import { getDeviceOsMode } from '../../../utils/capabilities';
 import { type ListAction } from '../../ListPage/types';
 import ApplicationSummaryStatus from '../../Status/ApplicationSummaryStatus';
 import DeviceStatus from '../../Status/DeviceStatus';
@@ -113,7 +114,7 @@ const EnrolledDeviceTableRow = ({
             flexWrap={{ default: 'nowrap' }}
           >
             <FlexItem>
-              <OsModeIcon osMode={device.status?.systemInfo?.osMode} />
+              <OsModeIcon osMode={getDeviceOsMode(device.status)} />
             </FlexItem>
             <FlexItem>
               <ResourceLink
