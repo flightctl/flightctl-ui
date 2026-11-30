@@ -67,8 +67,9 @@ describe('Enrollment requests approval', () => {
     devicesPage.firstEnrollmentRequestRow.should('not.exist');
 
     devicesPage.enrollmentRequestSearchInput.clear();
+    // Status filter stays active (erSt=Pending), so the list uses table loading — not the
+    // unfiltered full-page spinner (pending-enrollment-requests-loading).
     devicesPage.pendingEnrollmentRequestsSection.should('be.visible');
-    devicesPage.pendingEnrollmentRequestsLoading.should('be.visible');
 
     cy.wait('@all-enrollment-requests');
     devicesPage.firstEnrollmentRequestRow.scrollIntoView().should('be.visible');
