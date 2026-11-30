@@ -26,6 +26,7 @@ import TablePagination from '../Table/TablePagination';
 import { EnrollmentRequestStatus, getApprovalStatus } from '../../utils/status/enrollmentRequest';
 import { isNotFoundError } from '../../utils/error';
 import { parseEnrollmentRequestStatuses, setEnrollmentRequestStatusesInParams } from './enrollmentRequestFilters';
+import { type DeleteGuardResult } from '../modals/DeleteModal/DeleteModal';
 
 const EnrollmentRequestEmptyState = () => {
   const { t } = useTranslation();
@@ -64,9 +65,6 @@ const enrollmentRequestListPermissions = [
   { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.DELETE },
 ];
 
-const linkedDeviceMessage = (t: TFunction) =>
-  t('This Onboarding request is linked to a live device and cannot be deleted at this point');
-
 const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) => {
   const { t } = useTranslation();
   const { checkPermissions } = usePermissionsContext();
@@ -92,64 +90,6 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
   const [enrollmentRequests, isLoading, error, refetch, pagination] = useEnrollmentRequests(search, selectedStatuses);
   const itemCount = enrollmentRequests.length;
 
-  // Tri-state device-link probe for approved requests, keyed by request name:
-  //   true  = linked to a live device (delete blocked)
-  //   false = confirmed no device (404) -> deletable
-  //   undefined = not yet probed, or a transient failure -> unknown, treated as blocked
-  const [linkedDeviceByName, setLinkedDeviceByName] = React.useState<Record<string, boolean>>({});
-  const linkedDeviceRef = React.useRef(linkedDeviceByName);
-  linkedDeviceRef.current = linkedDeviceByName;
-
-  React.useEffect(() => {
-    let cancelled = false;
-    const approvedNames = enrollmentRequests
-      .filter((er) => getApprovalStatus(er) === EnrollmentRequestStatus.Approved)
-      .map((er) => er.metadata.name as string)
-      .filter(Boolean);
-    const approvedSet = new Set(approvedNames);
-
-    // Drop stale entries for requests that are no longer approved/present.
-    const current = linkedDeviceRef.current;
-    const prunedEntries = Object.entries(current).filter(([name]) => approvedSet.has(name));
-    if (prunedEntries.length !== Object.keys(current).length) {
-      setLinkedDeviceByName(Object.fromEntries(prunedEntries));
-    }
-
-    // Probe only names we don't yet have a confident answer for. Once everything is
-    // resolved this effect is a no-op (no network calls) even though it runs each poll;
-    // transient failures stay `undefined` and get retried on the next refresh.
-    const unresolved = approvedNames.filter((name) => current[name] === undefined);
-    if (unresolved.length === 0) {
-      return;
-    }
-
-    void (async () => {
-      const resolved: Array<readonly [string, boolean]> = [];
-      await Promise.all(
-        unresolved.map(async (name) => {
-          try {
-            await get(`devices/${name}`);
-            resolved.push([name, true]);
-          } catch (err) {
-            // Only a 404 proves the device does not exist. Any other error (network, 5xx,
-            // 403) is inconclusive, so leave the name unknown (blocked + retriable) instead
-            // of marking it deletable.
-            if (isNotFoundError(err)) {
-              resolved.push([name, false]);
-            }
-          }
-        }),
-      );
-      if (!cancelled && resolved.length > 0) {
-        setLinkedDeviceByName((prev) => ({ ...prev, ...Object.fromEntries(resolved) }));
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [enrollmentRequests, get]);
-
   const refetchWithDevices = () => {
     refetch();
     refetchDevices?.();
@@ -172,12 +112,35 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
     }
   }, [filterSignature, setAllSelected]);
 
+  const deleteGuard = React.useCallback(
+    async (enrollmentId: string): Promise<DeleteGuardResult> => {
+      try {
+        await get(`devices/${enrollmentId}`);
+        return {
+          allowed: false,
+          message: t('This onboarding request is linked to a live device and cannot be deleted at this point'),
+        };
+      } catch (err) {
+        if (isNotFoundError(err)) {
+          return { allowed: true };
+        }
+        // Inconclusive errors (network, 5xx, 403): fail closed — do not offer delete.
+        return {
+          allowed: false,
+          message: t('Unable to verify whether this request is linked to a device. Try again later.'),
+        };
+      }
+    },
+    [get, t],
+  );
+
   const { action: deleteAction, modal: deleteModal } = useDeleteListAction({
     resourceType: ResourceKind.ENROLLMENT_REQUEST,
     onConfirm: async (enrollmentId: string) => {
       await remove(`enrollmentrequests/${enrollmentId}`);
       refetch();
     },
+    deleteGuard,
   });
 
   const onToggleStatus = (status: EnrollmentRequestStatus) => {
@@ -193,17 +156,6 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
   const isRowSelectedForActions = (er: EnrollmentRequest) => isSelectableRow(er) && isRowSelected(er);
 
   const currentEnrollmentRequest = enrollmentRequests.find((er) => er.metadata.name === approvingErId);
-  const blockedDeleteMessage = linkedDeviceMessage(t);
-  const verifyingDeleteMessage = t('Verifying whether this request is linked to a device…');
-
-  // Approved requests are deletable only once the probe confirms there is no device (false);
-  // while still unknown (undefined / transient failure) deletion stays blocked (fail-closed).
-  const canDeleteRequest = (er: EnrollmentRequest): boolean => {
-    if (getApprovalStatus(er) !== EnrollmentRequestStatus.Approved) {
-      return true;
-    }
-    return linkedDeviceByName[er.metadata.name as string] === false;
-  };
 
   const listBody = (
     <ListPageBody error={error} loading={isInitialUnfilteredLoad} loadingTestId="pending-enrollment-requests-loading">
@@ -243,12 +195,6 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
         <Tbody>
           {enrollmentRequests.map((er, index) => {
             const name = er.metadata.name as string;
-            const canDeleteThisRow = canDeleteRequest(er);
-            const deleteBlockedReason = canDeleteThisRow
-              ? undefined
-              : linkedDeviceByName[name] === true
-                ? blockedDeleteMessage
-                : verifyingDeleteMessage;
             return (
               <EnrollmentRequestTableRow
                 key={name || ''}
@@ -262,8 +208,6 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
                 }}
                 canApprove={canApprove}
                 canDelete={canDelete}
-                canDeleteThisRow={canDeleteThisRow}
-                deleteBlockedReason={deleteBlockedReason}
               />
             );
           })}
@@ -286,7 +230,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
       {isMassDeleteModalOpen && (
         <MassDeleteDeviceModal
           onClose={() => setIsMassDeleteModalOpen(false)}
-          resources={enrollmentRequests.filter((er) => isRowSelectedForActions(er) && canDeleteRequest(er))}
+          resources={enrollmentRequests.filter(isRowSelectedForActions)}
           onDeleteSuccess={() => {
             setIsMassDeleteModalOpen(false);
             setAllSelected(false);

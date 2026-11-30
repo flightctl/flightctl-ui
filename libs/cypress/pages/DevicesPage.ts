@@ -9,7 +9,7 @@ export class DevicesPage {
 
   static visit() {
     // Pending filter matches Tasks "needs review" and keeps Approve + multi-page fixtures working.
-    cy.visit(`/devicemanagement/devices?tab=onboarding&erSt=Pending`);
+    cy.visit(`/devicemanagement/enrollmentrequests?erSt=Pending`);
   }
 
   get body() {

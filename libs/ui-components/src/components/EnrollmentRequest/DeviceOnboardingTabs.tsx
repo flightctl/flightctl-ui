@@ -23,33 +23,17 @@ export const getDeviceOnboardingTabFromPath = (pathname: string): DeviceOnboardi
   return 'requests';
 };
 
-type DeviceOnboardingTabsProps = {
-  /** When set (Devices page onboarding tab), requests stays on current page instead of navigating away. */
-  requestsStayOnDevices?: boolean;
-};
-
-const DeviceOnboardingTabs = ({ requestsStayOnDevices }: DeviceOnboardingTabsProps) => {
+const DeviceOnboardingTabs = () => {
   const { t } = useTranslation();
   const {
-    router: { useLocation, useNavigate, appRoutes, useSearchParams },
+    router: { useLocation, useNavigate, appRoutes },
   } = useAppContext();
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
-  const activeTabKey: DeviceOnboardingTabKey =
-    requestsStayOnDevices && searchParams.get('tab') === 'onboarding'
-      ? 'requests'
-      : getDeviceOnboardingTabFromPath(location.pathname);
+  const activeTabKey = getDeviceOnboardingTabFromPath(location.pathname);
 
-  const hrefFor = (tabKey: DeviceOnboardingTabKey): string => {
-    if (tabKey === 'requests' && requestsStayOnDevices) {
-      const nextParams = new URLSearchParams(searchParams);
-      nextParams.set('tab', 'onboarding');
-      return `${appRoutes[ROUTE.DEVICES]}?${nextParams.toString()}`;
-    }
-    return appRoutes[tabRoute[tabKey]];
-  };
+  const hrefFor = (tabKey: DeviceOnboardingTabKey): string => appRoutes[tabRoute[tabKey]];
 
   // These tabs navigate between separate routes rather than switching in-page panels, so
   // they are rendered as navigation (role="nav") with real hrefs. preventDefault keeps it

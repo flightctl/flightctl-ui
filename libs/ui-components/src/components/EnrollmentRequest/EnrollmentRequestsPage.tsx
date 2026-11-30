@@ -12,7 +12,7 @@ const EnrollmentRequestsPage = () => {
   const { t } = useTranslation();
 
   return (
-    <DeviceOnboardingLayout isStandalonePage>
+    <DeviceOnboardingLayout>
       <Stack hasGutter>
         <StackItem className="pf-v6-u-pt-lg">
           <Content component="p">{t('See why each request was approved, rejected, or needs review.')}</Content>

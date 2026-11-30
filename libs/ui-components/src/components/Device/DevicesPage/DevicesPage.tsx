@@ -1,44 +1,25 @@
 import * as React from 'react';
 
 import { type DeviceList } from '@flightctl/types';
-import { Tab, TabTitleText, Tabs } from '@patternfly/react-core';
 
 import ListPage from '../../ListPage/ListPage';
 import ListPageBody from '../../ListPage/ListPageBody';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { useAppContext } from '../../../hooks/useAppContext';
+import { ROUTE } from '../../../hooks/useNavigate';
 import { useResetPaginationOnFilterChange, useTablePagination } from '../../../hooks/useTablePagination';
 import { useDevices } from './useDevices';
 import { useDeviceBackendFilters } from './useDeviceBackendFilters';
 
-import DeviceOnboardingPanel from '../../EnrollmentRequest/DeviceOnboardingPanel';
 import PageWithPermissions from '../../common/PageWithPermissions';
 import { RESOURCE, VERB } from '../../../types/rbac';
 import { usePermissionsContext } from '../../common/PermissionsContext';
 import EnrolledDevicesTable from './EnrolledDevicesTable';
 import DecommissionedDevicesTable from './DecommissionedDevicesTable';
-
-type DevicesTabKey = 'your-devices' | 'onboarding';
+import DevicesTopTabs from './DevicesTopTabs';
 
 const DevicesPage = ({ canListER }: { canListER: boolean }) => {
   const { t } = useTranslation();
-  const {
-    router: { useSearchParams },
-  } = useAppContext();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const activeTabKey: DevicesTabKey =
-    canListER && searchParams.get('tab') === 'onboarding' ? 'onboarding' : 'your-devices';
-
-  const setActiveTabKey = (tabKey: DevicesTabKey) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (tabKey === 'onboarding') {
-      nextParams.set('tab', 'onboarding');
-    } else {
-      nextParams.delete('tab');
-    }
-    setSearchParams(nextParams, { replace: true });
-  };
 
   const {
     filterKey,
@@ -132,36 +113,28 @@ const DevicesPage = ({ canListER }: { canListER: boolean }) => {
 
   return (
     <ListPage title={t('Devices')}>
-      {canListER ? (
-        <Tabs
-          activeKey={activeTabKey}
-          onSelect={(_event, tabIndex) => setActiveTabKey(tabIndex as DevicesTabKey)}
-          aria-label={t('Devices tabs')}
-        >
-          <Tab eventKey="your-devices" title={<TabTitleText>{t('Your devices')}</TabTitleText>}>
-            {yourDevicesContent}
-          </Tab>
-          <Tab eventKey="onboarding" title={<TabTitleText>{t('Device onboarding')}</TabTitleText>}>
-            <DeviceOnboardingPanel refetchDevices={refetch} />
-          </Tab>
-        </Tabs>
-      ) : (
-        yourDevicesContent
-      )}
+      {canListER ? <DevicesTopTabs activeTab="your-devices">{yourDevicesContent}</DevicesTopTabs> : yourDevicesContent}
     </ListPage>
   );
 };
 
 const DevicesPageWithPermissions = () => {
   const { checkPermissions, loading } = usePermissionsContext();
+  const {
+    router: { Navigate, appRoutes },
+  } = useAppContext();
   const [canListDevice, canListER] = checkPermissions([
     { kind: RESOURCE.DEVICE, verb: VERB.LIST },
     { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.LIST },
   ]);
 
+  if (!loading && !canListDevice && canListER) {
+    return <Navigate to={appRoutes[ROUTE.ENROLLMENT_REQUESTS]} replace />;
+  }
+
   return (
     <PageWithPermissions loading={loading} allowed={canListDevice || canListER}>
-      {canListDevice ? <DevicesPage canListER={canListER} /> : <DeviceOnboardingPanel isStandalone />}
+      <DevicesPage canListER={canListER} />
     </PageWithPermissions>
   );
 };

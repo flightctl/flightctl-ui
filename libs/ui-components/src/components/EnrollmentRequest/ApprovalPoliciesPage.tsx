@@ -9,7 +9,7 @@ const ApprovalPoliciesPage = () => {
   const { t } = useTranslation();
 
   return (
-    <DeviceOnboardingLayout isStandalonePage>
+    <DeviceOnboardingLayout>
       <ResourceListEmptyState icon={BlueprintIcon} titleText={t('No approval policies')} />
     </DeviceOnboardingLayout>
   );

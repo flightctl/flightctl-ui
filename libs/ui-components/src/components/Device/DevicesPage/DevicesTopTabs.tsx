@@ -1,0 +1,48 @@
+import * as React from 'react';
+import { Tab, TabTitleText, Tabs } from '@patternfly/react-core';
+
+import { useAppContext } from '../../../hooks/useAppContext';
+import { ROUTE } from '../../../hooks/useNavigate';
+import { useTranslation } from '../../../hooks/useTranslation';
+
+export type DevicesTopTabKey = 'your-devices' | 'onboarding';
+
+type DevicesTopTabsProps = {
+  activeTab: DevicesTopTabKey;
+  children: React.ReactNode;
+};
+
+/**
+ * Top-level Devices navigation: Your devices ↔ Device onboarding.
+ * Tabs are routed (role="nav" + href), matching Device onboarding sub-tabs.
+ */
+const DevicesTopTabs = ({ activeTab, children }: DevicesTopTabsProps) => {
+  const { t } = useTranslation();
+  const {
+    router: { useNavigate, appRoutes },
+  } = useAppContext();
+  const navigate = useNavigate();
+
+  const devicesHref = appRoutes[ROUTE.DEVICES];
+  const onboardingHref = appRoutes[ROUTE.ENROLLMENT_REQUESTS];
+
+  const hrefFor = (tabKey: DevicesTopTabKey) => (tabKey === 'onboarding' ? onboardingHref : devicesHref);
+
+  const onSelect = (event: React.MouseEvent | React.KeyboardEvent | undefined, tabIndex: string | number) => {
+    event?.preventDefault();
+    navigate(hrefFor(tabIndex as DevicesTopTabKey));
+  };
+
+  return (
+    <Tabs role="nav" activeKey={activeTab} onSelect={onSelect} aria-label={t('Devices tabs')}>
+      <Tab eventKey="your-devices" href={devicesHref} title={<TabTitleText>{t('Your devices')}</TabTitleText>}>
+        {activeTab === 'your-devices' ? children : null}
+      </Tab>
+      <Tab eventKey="onboarding" href={onboardingHref} title={<TabTitleText>{t('Device onboarding')}</TabTitleText>}>
+        {activeTab === 'onboarding' ? children : null}
+      </Tab>
+    </Tabs>
+  );
+};
+
+export default DevicesTopTabs;

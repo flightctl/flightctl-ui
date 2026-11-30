@@ -41,7 +41,7 @@ const TasksCard = () => {
                 {t('{{ count }} onboarding requests need review', { count: pendingErCount })}
               </SplitItem>
               <SplitItem>
-                <Link to={ROUTE.DEVICES} query="tab=onboarding&erSt=Pending">
+                <Link to={ROUTE.ENROLLMENT_REQUESTS} query="erSt=Pending">
                   {t('Review onboarding requests', { count: pendingErCount })}
                 </Link>
               </SplitItem>

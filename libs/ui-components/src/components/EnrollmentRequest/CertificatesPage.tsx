@@ -9,7 +9,7 @@ const CertificatesPage = () => {
   const { t } = useTranslation();
 
   return (
-    <DeviceOnboardingLayout isStandalonePage>
+    <DeviceOnboardingLayout>
       <ResourceListEmptyState icon={CertificateIcon} titleText={t('No certificates')} />
     </DeviceOnboardingLayout>
   );

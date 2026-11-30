@@ -25,9 +25,6 @@ type EnrollmentRequestTableRow = {
   deleteAction: ListAction;
   canApprove: boolean;
   canDelete: boolean;
-  /** When false, delete is blocked (e.g. approved ER linked to a live device). */
-  canDeleteThisRow?: boolean;
-  deleteBlockedReason?: string;
 };
 
 const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
@@ -39,8 +36,6 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
   onApprove,
   canApprove,
   canDelete,
-  canDeleteThisRow = true,
-  deleteBlockedReason,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -68,18 +63,7 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
       onClick: approveEnrollment,
     });
   }
-  const dangerActions: IAction[] =
-    canDelete && canDeleteThisRow
-      ? [deleteAction({ resourceId: erName })]
-      : canDelete && deleteBlockedReason
-        ? [
-            {
-              title: t('Delete'),
-              isAriaDisabled: true,
-              tooltipProps: { content: deleteBlockedReason },
-            },
-          ]
-        : [];
+  const dangerActions: IAction[] = canDelete ? [deleteAction({ resourceId: erName })] : [];
   const actionItems = buildAllDropdownActions(regularActions, dangerActions);
 
   return (
