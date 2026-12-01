@@ -5,6 +5,8 @@ import { useAppContext } from '../../../hooks/useAppContext';
 import { ROUTE } from '../../../hooks/useNavigate';
 import { useTranslation } from '../../../hooks/useTranslation';
 
+import './DevicesTopTabs.css';
+
 export type DevicesTopTabKey = 'your-devices' | 'onboarding';
 
 type DevicesTopTabsProps = {
@@ -34,7 +36,13 @@ const DevicesTopTabs = ({ activeTab, children }: DevicesTopTabsProps) => {
   };
 
   return (
-    <Tabs role="nav" activeKey={activeTab} onSelect={onSelect} aria-label={t('Devices tabs')}>
+    <Tabs
+      role="nav"
+      activeKey={activeTab}
+      onSelect={onSelect}
+      aria-label={t('Devices tabs')}
+      className="fctl-devices-top-tabs"
+    >
       <Tab eventKey="your-devices" href={devicesHref} title={<TabTitleText>{t('Your devices')}</TabTitleText>}>
         {activeTab === 'your-devices' ? children : null}
       </Tab>
