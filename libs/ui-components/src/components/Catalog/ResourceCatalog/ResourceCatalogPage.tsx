@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { type Device, type Fleet, OsModeType, type PatchRequest } from '@flightctl/types';
+import { getDeviceOsMode } from '../../../utils/capabilities';
 import { Stack, StackItem } from '@patternfly/react-core';
 
 import type { CatalogItem } from '@flightctl/types/alpha';
@@ -38,7 +39,7 @@ const ResourceCatalogPage = ({
   const { checkPermissions, loading } = usePermissionsContext();
   const [canListItems, canListCatalogs] = checkPermissions(catalogPagePermissions);
 
-  const hasPackageMode = targetDevice?.status?.systemInfo?.osMode === OsModeType.OsModePackage;
+  const hasPackageMode = getDeviceOsMode(targetDevice?.status) === OsModeType.OsModePackage;
 
   const onDeleteItem = async (id: SpecCatalogItemId) => {
     const specPath = Boolean(targetFleet) ? '/spec/template/' : '/';

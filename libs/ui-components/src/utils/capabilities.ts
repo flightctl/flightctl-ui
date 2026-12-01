@@ -1,11 +1,12 @@
 import type { TFunction } from 'i18next';
-import { type Device, type DeviceGpu, type DeviceStatus, OsModeType } from '@flightctl/types';
+import { type DeviceGpu, type DeviceStatus, OsModeType } from '@flightctl/types';
 import { DeviceFeatureBoolean } from '@flightctl/types/alpha';
 
 import type { DeviceFeatureFilter, DeviceFeatureId } from './status/devices';
 
-export const hasPackageModeCapability = (device: Device): boolean =>
-  device.status?.systemInfo?.osMode === OsModeType.OsModePackage;
+// Older agents report OS mode in capabilities; prefer systemInfo when present.
+export const getDeviceOsMode = (deviceStatus?: DeviceStatus): OsModeType | undefined =>
+  deviceStatus?.systemInfo?.osMode ?? deviceStatus?.capabilities?.osMode;
 
 export const getGpuLabel = (gpu: DeviceGpu, t: TFunction): string => {
   const parts = [gpu.vendor, gpu.model].filter(Boolean);
@@ -31,7 +32,7 @@ export const getKvmFeature = (deviceStatus?: DeviceStatus): DeviceFeatureBoolean
 };
 
 export const getOsModeFeature = (deviceStatus?: DeviceStatus): DeviceFeatureBoolean | undefined => {
-  const osMode = deviceStatus?.systemInfo?.osMode;
+  const osMode = getDeviceOsMode(deviceStatus);
   if (osMode === OsModeType.OsModeImage) {
     return DeviceFeatureBoolean.DeviceFeatureBooleanTrue;
   }

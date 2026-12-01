@@ -11,7 +11,7 @@ import type { DeviceGpu, DeviceStatus } from '@flightctl/types';
 import { DeviceFeatureBoolean } from '@flightctl/types/alpha';
 import type { SystemInfoEntry } from '../../../hooks/useDeviceSystemInfo';
 import { useTranslation } from '../../../hooks/useTranslation';
-import { getGpuLabel, getKvmFeature } from '../../../utils/capabilities';
+import { getDeviceOsMode, getGpuLabel, getKvmFeature } from '../../../utils/capabilities';
 import { OsModeLabel } from '../../common/OsModeContent';
 import LabelWithHelperText from '../../common/WithHelperText';
 import SystemInfoDescriptionGroup from './SystemInfoDescriptionGroup';
@@ -99,7 +99,7 @@ export const CapabilitiesFieldsList = ({ deviceStatus }: { deviceStatus: DeviceS
       <DescriptionListGroup>
         <DescriptionListTerm>{t('OS mode')}</DescriptionListTerm>
         <DescriptionListDescription>
-          <OsModeLabel osMode={deviceStatus?.systemInfo?.osMode} />
+          <OsModeLabel osMode={getDeviceOsMode(deviceStatus)} />
         </DescriptionListDescription>
       </DescriptionListGroup>
       <DescriptionListGroup>

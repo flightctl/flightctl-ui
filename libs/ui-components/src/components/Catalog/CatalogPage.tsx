@@ -24,6 +24,7 @@ import { SearchIcon } from '@patternfly/react-icons/dist/js/icons/search-icon';
 import { EllipsisVIcon } from '@patternfly/react-icons/dist/js/icons/ellipsis-v-icon';
 
 import { type Device, type Fleet, OsModeType } from '@flightctl/types';
+import { getDeviceOsMode } from '../../utils/capabilities';
 import {
   type Catalog,
   type CatalogItem,
@@ -229,7 +230,7 @@ export const CatalogPageContent = ({
   const [catalogToDelete, setCatalogToDelete] = React.useState<Catalog>();
   const catalogFilter = useCatalogFilter();
 
-  const targetHasPackageMode = targetDevice?.status?.systemInfo?.osMode === OsModeType.OsModePackage;
+  const targetHasPackageMode = getDeviceOsMode(targetDevice?.status) === OsModeType.OsModePackage;
   const excludeItemType = targetHasPackageMode ? CatalogItemType.CatalogItemTypeOS : undefined;
 
   const [catalogItems, isLoading, error, pagination, isUpdating, refetch] = useCatalogItems({
