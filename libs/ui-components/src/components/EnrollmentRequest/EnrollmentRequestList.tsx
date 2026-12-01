@@ -154,6 +154,9 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
 
   const isSelectableRow = (er: EnrollmentRequest) => getApprovalStatus(er) !== EnrollmentRequestStatus.Approved;
   const isRowSelectedForActions = (er: EnrollmentRequest) => isSelectableRow(er) && isRowSelected(er);
+  const selectedPendingEnrollments = enrollmentRequests.filter(
+    (er) => isRowSelectedForActions(er) && getApprovalStatus(er) === EnrollmentRequestStatus.Pending,
+  );
 
   const currentEnrollmentRequest = enrollmentRequests.find((er) => er.metadata.name === approvingErId);
 
@@ -171,7 +174,12 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
             <TableActions isDisabled={!hasSelectedRows}>
               <SelectList>
                 {canApprove && (
-                  <SelectOption onClick={() => setIsMassApproveModalOpen(true)}>{t('Approve')}</SelectOption>
+                  <SelectOption
+                    isDisabled={selectedPendingEnrollments.length === 0}
+                    onClick={() => setIsMassApproveModalOpen(true)}
+                  >
+                    {t('Approve')}
+                  </SelectOption>
                 )}
                 {canDelete && <SelectOption onClick={() => setIsMassDeleteModalOpen(true)}>{t('Delete')}</SelectOption>}
               </SelectList>
@@ -241,7 +249,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
       {isMassApproveModalOpen && (
         <MassApproveDeviceModal
           onClose={() => setIsMassApproveModalOpen(false)}
-          pendingEnrollments={enrollmentRequests.filter(isRowSelectedForActions)}
+          pendingEnrollments={selectedPendingEnrollments}
           onApproveSuccess={() => {
             setAllSelected(false);
             setIsMassApproveModalOpen(false);
