@@ -4,12 +4,12 @@ import { Tbody } from '@patternfly/react-table';
 import { SelectList, SelectOption, ToolbarItem } from '@patternfly/react-core';
 import { MicrochipIcon } from '@patternfly/react-icons/dist/js/icons';
 
-import { ResourceKind } from '@flightctl/types';
+import { type EnrollmentRequest, ResourceKind } from '@flightctl/types';
 import Table, { type ApiTableColumn } from '../Table/Table';
 import TableActions from '../Table/TableActions';
-import ListPage from '../ListPage/ListPage';
 import ListPageBody from '../ListPage/ListPageBody';
 import { useDeleteListAction } from '../ListPage/ListPageActions';
+import { useAppContext } from '../../hooks/useAppContext';
 import { useFetch } from '../../hooks/useFetch';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useTableSelect } from '../../hooks/useTableSelect';
@@ -21,12 +21,16 @@ import EnrollmentRequestTableToolbar from './EnrollmentRequestTableToolbar';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import ResourceListEmptyState from '../common/ResourceListEmptyState';
-import { usePendingEnrollments } from './useEnrollmentRequests';
+import { useEnrollmentRequests } from './useEnrollmentRequests';
 import TablePagination from '../Table/TablePagination';
+import { EnrollmentRequestStatus, getApprovalStatus } from '../../utils/status/enrollmentRequest';
+import { isNotFoundError } from '../../utils/error';
+import { parseEnrollmentRequestStatuses, setEnrollmentRequestStatusesInParams } from './enrollmentRequestFilters';
+import { type DeleteGuardResult } from '../modals/DeleteModal/DeleteModal';
 
 const EnrollmentRequestEmptyState = () => {
   const { t } = useTranslation();
-  return <ResourceListEmptyState icon={MicrochipIcon} titleText={t('No enrollment requests here!')} />;
+  return <ResourceListEmptyState icon={MicrochipIcon} titleText={t('No onboarding requests here!')} />;
 };
 
 export const getEnrollmentRequestTableColumns = (t: TFunction): ApiTableColumn[] => [
@@ -37,13 +41,23 @@ export const getEnrollmentRequestTableColumns = (t: TFunction): ApiTableColumn[]
     name: t('Name'),
   },
   {
-    name: t('Created'),
+    name: t('Request status'),
+  },
+  {
+    name: t('Decision'),
+  },
+  {
+    name: t('Submitted'),
+  },
+  {
+    id: 'review',
+    name: '',
+    thProps: { screenReaderText: t('Review request') },
   },
 ];
 
 type EnrollmentRequestListProps = {
   refetchDevices?: VoidFunction;
-  isStandalone?: boolean;
 };
 
 const enrollmentRequestListPermissions = [
@@ -51,16 +65,30 @@ const enrollmentRequestListPermissions = [
   { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.DELETE },
 ];
 
-const EnrollmentRequestList = ({ refetchDevices, isStandalone }: EnrollmentRequestListProps) => {
+const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) => {
   const { t } = useTranslation();
   const { checkPermissions } = usePermissionsContext();
   const [canApprove, canDelete] = checkPermissions(enrollmentRequestListPermissions);
-  const { remove } = useFetch();
+  const { remove, get } = useFetch();
+  const {
+    router: { useSearchParams },
+  } = useAppContext();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [search, setSearch] = React.useState<string>('');
+  const selectedStatuses = React.useMemo(() => parseEnrollmentRequestStatuses(searchParams), [searchParams]);
+
+  const setSelectedStatuses = React.useCallback(
+    (statuses: EnrollmentRequestStatus[] | ((current: EnrollmentRequestStatus[]) => EnrollmentRequestStatus[])) => {
+      const nextStatuses = typeof statuses === 'function' ? statuses(selectedStatuses) : statuses;
+      setSearchParams(setEnrollmentRequestStatusesInParams(searchParams, nextStatuses), { replace: true });
+    },
+    [searchParams, selectedStatuses, setSearchParams],
+  );
 
   const enrollmentColumns = React.useMemo(() => getEnrollmentRequestTableColumns(t), [t]);
-  const [pendingEnrollments, isLoading, error, refetch, pagination] = usePendingEnrollments(search);
-  const itemCount = pendingEnrollments.length;
+  const [enrollmentRequests, isLoading, error, refetch, pagination] = useEnrollmentRequests(search, selectedStatuses);
+  const itemCount = enrollmentRequests.length;
 
   const refetchWithDevices = () => {
     refetch();
@@ -73,115 +101,166 @@ const EnrollmentRequestList = ({ refetchDevices, isStandalone }: EnrollmentReque
 
   const { onRowSelect, hasSelectedRows, isAllSelected, isRowSelected, setAllSelected } = useTableSelect();
 
+  // Clear bulk selection whenever the filter changes (including via URL navigation) so an
+  // "all selected" state can't carry into a bulk action over a different result set.
+  const filterSignature = `${search}|${selectedStatuses.slice().sort().join(',')}`;
+  const prevFilterSignatureRef = React.useRef(filterSignature);
+  React.useEffect(() => {
+    if (prevFilterSignatureRef.current !== filterSignature) {
+      prevFilterSignatureRef.current = filterSignature;
+      setAllSelected(false);
+    }
+  }, [filterSignature, setAllSelected]);
+
+  const deleteGuard = React.useCallback(
+    async (enrollmentId: string): Promise<DeleteGuardResult> => {
+      try {
+        await get(`devices/${enrollmentId}`);
+        return {
+          allowed: false,
+          message: t('This onboarding request is linked to a live device and cannot be deleted at this point'),
+        };
+      } catch (err) {
+        if (isNotFoundError(err)) {
+          return { allowed: true };
+        }
+        // Inconclusive errors (network, 5xx, 403): fail closed — do not offer delete.
+        return {
+          allowed: false,
+          message: t('Unable to verify whether this request is linked to a device. Try again later.'),
+        };
+      }
+    },
+    [get, t],
+  );
+
   const { action: deleteAction, modal: deleteModal } = useDeleteListAction({
     resourceType: ResourceKind.ENROLLMENT_REQUEST,
     onConfirm: async (enrollmentId: string) => {
       await remove(`enrollmentrequests/${enrollmentId}`);
       refetch();
     },
+    deleteGuard,
   });
 
-  const isInitialUnfilteredLoad = !search && itemCount === 0 && isLoading;
+  const onToggleStatus = (status: EnrollmentRequestStatus) => {
+    setSelectedStatuses((current) =>
+      current.includes(status) ? current.filter((item) => item !== status) : [...current, status],
+    );
+  };
 
-  // In non-standalone mode, hide the entire component when the unfiltered list is empty.
-  const isLastUnfilteredListEmpty = !search && itemCount === 0 && !isLoading;
-  if (!isStandalone && isLastUnfilteredListEmpty) {
-    return null;
-  }
+  const hasFilters = !!search || selectedStatuses.length > 0;
+  const isInitialUnfilteredLoad = !hasFilters && itemCount === 0 && isLoading;
 
-  const currentEnrollmentRequest = pendingEnrollments.find((er) => er.metadata.name === approvingErId);
+  const isSelectableRow = (er: EnrollmentRequest) => getApprovalStatus(er) !== EnrollmentRequestStatus.Approved;
+  const isRowSelectedForActions = (er: EnrollmentRequest) => isSelectableRow(er) && isRowSelected(er);
+  const selectedPendingEnrollments = enrollmentRequests.filter(
+    (er) => isRowSelectedForActions(er) && getApprovalStatus(er) === EnrollmentRequestStatus.Pending,
+  );
 
-  return (
-    <ListPage
-      title={t('Devices pending approval')}
-      headingLevel="h2"
-      description={t('Review and approve devices requesting to join your environment.')}
-      testId="pending-enrollment-requests-section"
-    >
-      <ListPageBody error={error} loading={isInitialUnfilteredLoad} loadingTestId="pending-enrollment-requests-loading">
-        <EnrollmentRequestTableToolbar search={search} setSearch={setSearch} enrollments={pendingEnrollments}>
-          {(canApprove || canDelete) && (
-            <ToolbarItem>
-              <TableActions isDisabled={!hasSelectedRows}>
-                <SelectList>
-                  {canApprove && (
-                    <SelectOption onClick={() => setIsMassApproveModalOpen(true)}>{t('Approve')}</SelectOption>
-                  )}
-                  {canDelete && (
-                    <SelectOption onClick={() => setIsMassDeleteModalOpen(true)}>{t('Delete')}</SelectOption>
-                  )}
-                </SelectList>
-              </TableActions>
-            </ToolbarItem>
-          )}
-        </EnrollmentRequestTableToolbar>
-        <Table
-          aria-label={t('Table for devices pending approval')}
-          loading={!!isStandalone && isInitialUnfilteredLoad}
-          columns={enrollmentColumns}
-          emptyData={itemCount === 0}
-          clearFilters={() => setSearch('')}
-          hasFilters={!!search}
-          isAllSelected={isAllSelected}
-          onSelectAll={setAllSelected}
-        >
-          <Tbody>
-            {pendingEnrollments.map((er, index) => (
+  const currentEnrollmentRequest = enrollmentRequests.find((er) => er.metadata.name === approvingErId);
+
+  const listBody = (
+    <ListPageBody error={error} loading={isInitialUnfilteredLoad} loadingTestId="pending-enrollment-requests-loading">
+      <EnrollmentRequestTableToolbar
+        search={search}
+        setSearch={setSearch}
+        enrollments={enrollmentRequests}
+        selectedStatuses={selectedStatuses}
+        onToggleStatus={onToggleStatus}
+      >
+        {(canApprove || canDelete) && (
+          <ToolbarItem>
+            <TableActions isDisabled={!hasSelectedRows}>
+              <SelectList>
+                {canApprove && (
+                  <SelectOption
+                    isDisabled={selectedPendingEnrollments.length === 0}
+                    onClick={() => setIsMassApproveModalOpen(true)}
+                  >
+                    {t('Approve')}
+                  </SelectOption>
+                )}
+                {canDelete && <SelectOption onClick={() => setIsMassDeleteModalOpen(true)}>{t('Delete')}</SelectOption>}
+              </SelectList>
+            </TableActions>
+          </ToolbarItem>
+        )}
+      </EnrollmentRequestTableToolbar>
+      <Table
+        aria-label={t('Table for onboarding requests')}
+        loading={isLoading}
+        columns={enrollmentColumns}
+        emptyData={itemCount === 0}
+        clearFilters={() => {
+          setSearch('');
+          setSelectedStatuses([]);
+        }}
+        hasFilters={hasFilters}
+        isAllSelected={isAllSelected}
+        onSelectAll={setAllSelected}
+      >
+        <Tbody>
+          {enrollmentRequests.map((er, index) => {
+            const name = er.metadata.name as string;
+            return (
               <EnrollmentRequestTableRow
-                key={er.metadata.name || ''}
+                key={name || ''}
                 er={er}
                 deleteAction={deleteAction}
                 onRowSelect={onRowSelect}
-                isRowSelected={isRowSelected}
+                isRowSelected={isRowSelectedForActions}
                 rowIndex={index}
                 onApprove={() => {
-                  setApprovingErId(er.metadata.name as string);
+                  setApprovingErId(name);
                 }}
                 canApprove={canApprove}
                 canDelete={canDelete}
               />
-            ))}
-          </Tbody>
-        </Table>
-        <TablePagination pagination={pagination} isUpdating={isLoading} />
-        {isStandalone && itemCount === 0 && !isLoading && <EnrollmentRequestEmptyState />}
-        {deleteModal}
-        {currentEnrollmentRequest && (
-          <ApproveDeviceModal
-            enrollmentRequest={currentEnrollmentRequest}
-            onClose={(updateList) => {
-              setApprovingErId(undefined);
-              if (updateList) {
-                refetchWithDevices();
-              }
-            }}
-          />
-        )}
-        {isMassDeleteModalOpen && (
-          <MassDeleteDeviceModal
-            onClose={() => setIsMassDeleteModalOpen(false)}
-            resources={pendingEnrollments.filter(isRowSelected)}
-            onDeleteSuccess={() => {
-              setIsMassDeleteModalOpen(false);
-              setAllSelected(false);
-              refetch();
-            }}
-          />
-        )}
-        {isMassApproveModalOpen && (
-          <MassApproveDeviceModal
-            onClose={() => setIsMassApproveModalOpen(false)}
-            pendingEnrollments={pendingEnrollments.filter(isRowSelected)}
-            onApproveSuccess={() => {
-              setAllSelected(false);
-              setIsMassApproveModalOpen(false);
+            );
+          })}
+        </Tbody>
+      </Table>
+      <TablePagination pagination={pagination} isUpdating={isLoading} />
+      {itemCount === 0 && !isLoading && !hasFilters && <EnrollmentRequestEmptyState />}
+      {deleteModal}
+      {currentEnrollmentRequest && (
+        <ApproveDeviceModal
+          enrollmentRequest={currentEnrollmentRequest}
+          onClose={(updateList) => {
+            setApprovingErId(undefined);
+            if (updateList) {
               refetchWithDevices();
-            }}
-          />
-        )}
-      </ListPageBody>
-    </ListPage>
+            }
+          }}
+        />
+      )}
+      {isMassDeleteModalOpen && (
+        <MassDeleteDeviceModal
+          onClose={() => setIsMassDeleteModalOpen(false)}
+          resources={enrollmentRequests.filter(isRowSelectedForActions)}
+          onDeleteSuccess={() => {
+            setIsMassDeleteModalOpen(false);
+            setAllSelected(false);
+            refetch();
+          }}
+        />
+      )}
+      {isMassApproveModalOpen && (
+        <MassApproveDeviceModal
+          onClose={() => setIsMassApproveModalOpen(false)}
+          pendingEnrollments={selectedPendingEnrollments}
+          onApproveSuccess={() => {
+            setAllSelected(false);
+            setIsMassApproveModalOpen(false);
+            refetchWithDevices();
+          }}
+        />
+      )}
+    </ListPageBody>
   );
+
+  return <div data-testid="pending-enrollment-requests-section">{listBody}</div>;
 };
 
 export default EnrollmentRequestList;

@@ -94,7 +94,7 @@ const MassApproveDeviceModal: React.FC<MassApproveDeviceModalProps> = ({
     >
       {({ isSubmitting, values, submitForm, isValid }) => (
         <FlightCtlModal isOpen onClose={isSubmitting ? undefined : onClose} variant="medium">
-          <ModalHeader title={t('Approve pending devices')} />
+          <ModalHeader title={t('Approve onboarding requests')} />
           <ModalBody>
             <Stack hasGutter>
               <StackItem>

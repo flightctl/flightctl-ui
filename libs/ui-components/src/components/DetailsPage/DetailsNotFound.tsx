@@ -51,10 +51,10 @@ const getKindMsgs = (t: TFunction, kind: string, id: string) => {
       };
     case 'Enrollment requests':
       return {
-        title: t('Enrollment request not found'),
+        title: t('Onboarding request not found'),
         msg: (
           <Trans t={t} values={{ id }}>
-            We could not find the enrollment request with id <strong>{'{{id}}'}</strong>
+            We could not find the onboarding request with id <strong>{'{{id}}'}</strong>
           </Trans>
         ),
       };

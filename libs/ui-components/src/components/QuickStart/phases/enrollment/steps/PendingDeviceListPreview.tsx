@@ -16,12 +16,17 @@ const PendingDeviceListPreviewRow = ({ columns }: { columns: ApiTableColumn[] })
   return (
     <Tr data-testid="example-enrollment-request-row">
       <Td dataLabel={columns[0].name}>
-        <PreviewButton title={t('Device pending approval')} />
+        <PreviewButton title={t('Needs review')} />
       </Td>
       <Td dataLabel={columns[1].name}>
         <ResourceLink id={enrollmentRequestId} />
       </Td>
-      <Td dataLabel={columns[2].name}>{t('2 hours ago')}</Td>
+      <Td dataLabel={columns[2].name}>{t('Needs review')}</Td>
+      <Td dataLabel={columns[3].name}>{t('No matching policy')}</Td>
+      <Td dataLabel={columns[4].name}>{t('2 hours ago')}</Td>
+      <Td dataLabel={t('Review request')}>
+        <PreviewButton title={t('Review request')} />
+      </Td>
       <Td dataLabel={t('Approve')}>
         <PreviewButton title={t('Approve')} />
       </Td>
@@ -43,7 +48,7 @@ const PendingDeviceListPreview = () => {
   );
 
   return (
-    <SeeHowItLooksPreview title={t('Devices pending approval')}>
+    <SeeHowItLooksPreview title={t('Onboarding requests')}>
       <ListPreviewTable columns={columns}>
         <PendingDeviceListPreviewRow columns={columns} />
       </ListPreviewTable>

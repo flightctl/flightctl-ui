@@ -18,7 +18,7 @@ const TeamEscalationStep = ({
 
   const needs: string[] = [];
   if (!canApproveEnrollment) {
-    needs.push(t('Approve a device pending approval'));
+    needs.push(t('Approve an onboarding request'));
   }
   if (!canDownloadExport && !canCreateExport) {
     needs.push(t('Download a disk image to provision a device'));

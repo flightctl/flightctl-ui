@@ -37,9 +37,13 @@ const TasksCard = () => {
         <List>
           <ListItem>
             <Split hasGutter>
-              <SplitItem isFilled>{t('{{ count }} devices pending approval', { count: pendingErCount })}</SplitItem>
+              <SplitItem isFilled>
+                {t('{{ count }} onboarding requests need review', { count: pendingErCount })}
+              </SplitItem>
               <SplitItem>
-                <Link to={ROUTE.DEVICES}>{t('Review pending devices', { count: pendingErCount })}</Link>
+                <Link to={ROUTE.ENROLLMENT_REQUESTS} query="erSt=Pending">
+                  {t('Review onboarding requests', { count: pendingErCount })}
+                </Link>
               </SplitItem>
             </Split>
           </ListItem>

@@ -53,12 +53,12 @@ const DeviceEnrollmentModal: React.FC<DeviceEnrollmentModalProps> = ({ enrollmen
     >
       {({ isSubmitting }) => (
         <FlightCtlModal isOpen onClose={() => !isSubmitting && onClose()} variant="small">
-          <ModalHeader title={t('Approve pending device')} />
+          <ModalHeader title={t('Approve onboarding request')} />
           <ModalBody>
             {getApprovalStatus(enrollmentRequest) !== EnrollmentRequestStatusType.Approved ? (
               <ApproveDeviceForm enrollmentRequest={enrollmentRequest} onClose={onClose} error={error} />
             ) : (
-              <Alert isInline variant="info" title={t('Enrollment request is already approved.')} />
+              <Alert isInline variant="info" title={t('Onboarding request is already approved.')} />
             )}
           </ModalBody>
         </FlightCtlModal>

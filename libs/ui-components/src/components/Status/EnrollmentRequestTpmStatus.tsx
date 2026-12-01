@@ -23,7 +23,7 @@ const getConditionMessage = (t: TFunction, condition?: Condition) => {
     case EnrollmentRequestTpmVerificationStatus.Failed:
       return withMessage(t("TPM identity verification couldn't be completed."), condition?.message);
     case EnrollmentRequestTpmVerificationStatus.NotAvailable:
-      return withMessage(t("This enrollment request doesn't use a TPM-backed identity."), condition?.message);
+      return withMessage(t("This onboarding request doesn't use a TPM-backed identity."), condition?.message);
     default:
       return withMessage(t('TPM verification status is unknown.'), condition?.message);
   }

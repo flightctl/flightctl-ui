@@ -22,7 +22,7 @@ describe('Enrollment requests approval', () => {
 
     // Validate that the enrollment request details shown are correct
     approveERModalPage = new ApproveEnrollmentRequestModalPage();
-    approveERModalPage.modalTitle.should('contain.text', 'Approve pending device');
+    approveERModalPage.modalTitle.should('contain.text', 'Approve onboarding request');
     approveERModalPage.deviceName.should('contain.text', FIRST_PENDING_ENROLLMENT_REQUEST_NAME);
 
     // Define a new label. Format guidance is a placeholder, not an input value.
@@ -53,9 +53,8 @@ describe('Enrollment requests approval', () => {
 
     devicesPage.enrollmentRequestSearchInput.type(FIRST_PENDING_ENROLLMENT_REQUEST_NAME);
     cy.wait('@all-enrollment-requests');
-    devicesPage.firstEnrollmentRequestDetailsLink
-      .should('have.attr', 'href')
-      .and('include', FIRST_PENDING_ENROLLMENT_REQUEST_NAME);
+    devicesPage.firstEnrollmentRequestDetailsLink.should('be.visible').click();
+    cy.url().should('include', `/enrollmentrequests/${FIRST_PENDING_ENROLLMENT_REQUEST_NAME}`);
   });
 
   it('Pending enrollment requests section remains visible while clearing an empty search result', () => {
@@ -68,8 +67,9 @@ describe('Enrollment requests approval', () => {
     devicesPage.firstEnrollmentRequestRow.should('not.exist');
 
     devicesPage.enrollmentRequestSearchInput.clear();
+    // Status filter stays active (erSt=Pending), so the list uses table loading — not the
+    // unfiltered full-page spinner (pending-enrollment-requests-loading).
     devicesPage.pendingEnrollmentRequestsSection.should('be.visible');
-    devicesPage.pendingEnrollmentRequestsLoading.should('be.visible');
 
     cy.wait('@all-enrollment-requests');
     devicesPage.firstEnrollmentRequestRow.scrollIntoView().should('be.visible');

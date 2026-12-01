@@ -11,7 +11,7 @@ const OverviewStep = () => {
       <StepHeader title={t('Explore the Overview dashboard')} />
       <StepBody>
         {t(
-          'The Overview page gives you an at-a-glance summary of your edge environment. The Status card shows device and application health. The Tasks card tracks pending enrollment requests. The Security card surfaces active vulnerabilities. Use this page as your starting point each day.',
+          'The Overview page gives you an at-a-glance summary of your edge environment. The Status card shows device and application health. The Tasks card tracks onboarding requests that need review. The Security card surfaces active vulnerabilities. Use this page as your starting point each day.',
         )}
       </StepBody>
       <StepHint>{t('Cards adapt to what you have permission to see. Some may not appear for all roles.')}</StepHint>

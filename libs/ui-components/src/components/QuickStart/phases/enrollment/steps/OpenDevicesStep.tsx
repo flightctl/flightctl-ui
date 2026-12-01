@@ -6,7 +6,7 @@ import { useTranslation } from '../../../../../hooks/useTranslation';
 
 const devicesPageInfo = (t: TFunction) =>
   t(
-    'The Devices page is your central hub for all managed edge hardware. From here you can monitor enrolled device health and status and view pending enrollment requests. Each row shows device connectivity, OS version, and fleet membership at a glance.',
+    'The Devices page is your central hub for all managed edge hardware. From here you can monitor enrolled device health and status and view onboarding requests. Each row shows device connectivity, OS version, and fleet membership at a glance.',
   );
 
 const withEmptyDevices = (t: TFunction) =>

@@ -36,6 +36,15 @@ const EnrollmentRequestDetails = React.lazy(
       '@flightctl/ui-components/src/components/EnrollmentRequest/EnrollmentRequestDetails/EnrollmentRequestDetails'
     ),
 );
+const EnrollmentRequestsPage = React.lazy(
+  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/EnrollmentRequestsPage'),
+);
+const ApprovalPoliciesPage = React.lazy(
+  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/ApprovalPoliciesPage'),
+);
+const CertificatesPage = React.lazy(
+  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/CertificatesPage'),
+);
 const DevicesPage = React.lazy(() => import('@flightctl/ui-components/src/components/Device/DevicesPage/DevicesPage'));
 const DeviceDetails = React.lazy(
   () => import('@flightctl/ui-components/src/components/Device/DeviceDetails/DeviceDetailsPage'),
@@ -205,17 +214,44 @@ const getAppRoutes = (t: TFunction): ExtendedRouteObject[] => [
     ),
   },
   {
-    path: '/devicemanagement/enrollmentrequests/:enrollmentRequestId',
-    title: t('Enrollment Request Details'),
+    path: '/devicemanagement/enrollmentrequests',
+    title: t('Onboarding requests'),
     element: (
-      <TitledRoute title={t('Enrollment Request Details')}>
+      <TitledRoute title={t('Onboarding requests')}>
+        <EnrollmentRequestsPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/enrollmentrequests/:enrollmentRequestId',
+    title: t('Onboarding Request Details'),
+    element: (
+      <TitledRoute title={t('Onboarding Request Details')}>
         <EnrollmentRequestDetails />
       </TitledRoute>
     ),
   },
   {
+    path: '/devicemanagement/approvalpolicies',
+    title: t('Approval policies'),
+    element: (
+      <TitledRoute title={t('Approval policies')}>
+        <ApprovalPoliciesPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/certificates',
+    title: t('Certificates'),
+    element: (
+      <TitledRoute title={t('Certificates')}>
+        <CertificatesPage />
+      </TitledRoute>
+    ),
+  },
+  {
     path: '/enroll/:enrollmentRequestId',
-    title: t('Enrollment Request'),
+    title: t('Onboarding Request'),
     element: <RedirectToEnrollmentDetails />,
   },
   {

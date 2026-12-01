@@ -18,7 +18,7 @@ const getResourceTypeLabel = (t: TFunction, resourceType: DeleteResourceType) =>
     case ResourceKind.DEVICE:
       return t('device');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('pending device');
+      return t('onboarding request');
     case ResourceKind.RESOURCE_SYNC:
       return t('resource sync');
   }
@@ -27,6 +27,7 @@ const getResourceTypeLabel = (t: TFunction, resourceType: DeleteResourceType) =>
 export const useDeleteListAction = ({
   resourceType,
   onConfirm,
+  deleteGuard,
 }: ListActionProps<DeleteResourceType, never>): ListActionResult => {
   const { t } = useTranslation();
   const [deleteResourceId, setDeleteResourceId] = React.useState<string>();
@@ -52,6 +53,13 @@ export const useDeleteListAction = ({
     setName(undefined);
   };
 
+  const runDeleteGuard = React.useMemo(() => {
+    if (!deleteGuard || !deleteResourceId) {
+      return undefined;
+    }
+    return () => deleteGuard(deleteResourceId);
+  }, [deleteGuard, deleteResourceId]);
+
   const deleteModal = deleteResourceId && (
     <DeleteModal
       resourceType={resourceType}
@@ -61,6 +69,7 @@ export const useDeleteListAction = ({
         </Trans>
       }
       onClose={onClose}
+      deleteGuard={runDeleteGuard}
       onDelete={async () => {
         await onConfirm(deleteResourceId);
         onClose();

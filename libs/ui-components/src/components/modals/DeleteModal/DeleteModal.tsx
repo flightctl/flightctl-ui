@@ -1,6 +1,16 @@
 import * as React from 'react';
 import type { TFunction } from 'i18next';
-import { Alert, Button, ModalBody, ModalFooter, ModalHeader, Stack, StackItem } from '@patternfly/react-core';
+import {
+  Alert,
+  Bullseye,
+  Button,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  Spinner,
+  Stack,
+  StackItem,
+} from '@patternfly/react-core';
 
 import { ResourceKind } from '@flightctl/types';
 import FlightCtlModal from '@flightctl/ui-components/src/components/common/FlightCtlModal';
@@ -10,11 +20,15 @@ import { useTranslation } from '../../../hooks/useTranslation';
 
 export type DeleteModalResourceType = ResourceKind | 'catalogItem' | 'application' | 'os';
 
+/** Optional check run when the modal opens (e.g. device-link probe for enrollment requests). */
+export type DeleteGuardResult = { allowed: true } | { allowed: false; message: string };
+
 type DeleteModalProps = {
   onDelete: () => Promise<unknown>;
   onClose: VoidFunction;
   resourceType: DeleteModalResourceType;
   confirmText: React.ReactNode;
+  deleteGuard?: () => Promise<DeleteGuardResult>;
 };
 
 export const getConfirmDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceType) => {
@@ -28,7 +42,7 @@ export const getConfirmDeleteLabel = (t: TFunction, resourceType: DeleteModalRes
     case ResourceKind.DEVICE:
       return t('Delete device?');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('Delete enrollment request?');
+      return t('Delete onboarding request?');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync?');
     default:
@@ -47,7 +61,7 @@ export const getDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceTy
     case ResourceKind.DEVICE:
       return t('Delete device');
     case ResourceKind.ENROLLMENT_REQUEST:
-      return t('Delete enrollment request');
+      return t('Delete onboarding request');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync');
     default:
@@ -55,49 +69,95 @@ export const getDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceTy
   }
 };
 
-const DeleteModal = ({ onDelete, onClose, resourceType, confirmText }: DeleteModalProps) => {
+type GuardState =
+  | { status: 'allowed' }
+  | { status: 'checking' }
+  | { status: 'blocked'; message: string }
+  | { status: 'error'; message: string };
+
+const DeleteModal = ({ onDelete, onClose, resourceType, confirmText, deleteGuard }: DeleteModalProps) => {
   const { t } = useTranslation();
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [error, setError] = React.useState<string>();
+  const [guardState, setGuardState] = React.useState<GuardState>(
+    deleteGuard ? { status: 'checking' } : { status: 'allowed' },
+  );
+
+  React.useEffect(() => {
+    if (!deleteGuard) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await deleteGuard();
+        if (cancelled) {
+          return;
+        }
+        setGuardState(result.allowed ? { status: 'allowed' } : { status: 'blocked', message: result.message });
+      } catch (err) {
+        if (!cancelled) {
+          setGuardState({ status: 'error', message: getErrorMessage(err) });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [deleteGuard]);
 
   const titleLabel = getConfirmDeleteLabel(t, resourceType);
+  const isBlocked = guardState.status === 'blocked';
+  const isChecking = guardState.status === 'checking';
+  const canConfirm = guardState.status === 'allowed' && !isDeleting;
+
   return (
     <FlightCtlModal isOpen onClose={onClose} variant="small">
-      <ModalHeader title={titleLabel} titleIconVariant="warning" />
+      <ModalHeader title={titleLabel} titleIconVariant={isBlocked ? undefined : 'warning'} />
       <ModalBody>
         <Stack hasGutter>
-          <StackItem>{confirmText}</StackItem>
-          {error && (
+          {isChecking && (
+            <StackItem>
+              <Bullseye>
+                <Spinner size="lg" aria-label={t('Verifying whether this request is linked to a device…')} />
+              </Bullseye>
+            </StackItem>
+          )}
+          {guardState.status === 'blocked' && <StackItem>{guardState.message}</StackItem>}
+          {guardState.status === 'allowed' && <StackItem>{confirmText}</StackItem>}
+          {(error || guardState.status === 'error') && (
             <StackItem>
               <Alert isInline variant="danger" title={t('An error occurred')}>
-                {error}
+                {error || (guardState.status === 'error' ? guardState.message : undefined)}
               </Alert>
             </StackItem>
           )}
         </Stack>
       </ModalBody>
       <ModalFooter>
-        <Button
-          key="confirm"
-          variant="danger"
-          isDisabled={isDeleting}
-          isLoading={isDeleting}
-          onClick={async () => {
-            setError(undefined);
-            try {
-              setIsDeleting(true);
-              await onDelete();
-            } catch (err) {
-              setError(getErrorMessage(err));
-            } finally {
-              setIsDeleting(false);
-            }
-          }}
-        >
-          {t('Delete')}
-        </Button>
-        <Button key="cancel" variant="link" onClick={onClose} isDisabled={isDeleting}>
-          {t('Cancel')}
+        {canConfirm && (
+          <Button
+            key="confirm"
+            variant="danger"
+            isDisabled={isDeleting}
+            isLoading={isDeleting}
+            onClick={async () => {
+              setError(undefined);
+              try {
+                setIsDeleting(true);
+                await onDelete();
+              } catch (err) {
+                setError(getErrorMessage(err));
+              } finally {
+                setIsDeleting(false);
+              }
+            }}
+          >
+            {t('Delete')}
+          </Button>
+        )}
+        <Button key="close" variant={canConfirm ? 'link' : 'primary'} onClick={onClose} isDisabled={isDeleting}>
+          {canConfirm ? t('Cancel') : t('Close')}
         </Button>
       </ModalFooter>
     </FlightCtlModal>

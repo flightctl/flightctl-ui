@@ -86,8 +86,8 @@ const getEventReasonTitles = (t: TFunction, kindType: string): Record<Event.reas
     [Event.reason.DEVICE_VULNERABILITY_CVEWARNING]: t('Moderate vulnerability detected'),
     [Event.reason.DEVICE_VULNERABILITY_CVERESOLVED]: t('Vulnerability resolved'),
     // Enrollment request events
-    [Event.reason.ENROLLMENT_REQUEST_APPROVED]: t('Enrollment request was approved'),
-    [Event.reason.ENROLLMENT_REQUEST_APPROVAL_FAILED]: t('Enrollment request approval failed'),
+    [Event.reason.ENROLLMENT_REQUEST_APPROVED]: t('Onboarding request was approved'),
+    [Event.reason.ENROLLMENT_REQUEST_APPROVAL_FAILED]: t('Onboarding request approval failed'),
     [Event.reason.ENROLLMENT_CREDENTIAL_REVOKED]: t('Enrollment credential revoked'),
     // Internal task events
     [Event.reason.INTERNAL_TASK_FAILED]: t('Internal task failed'),

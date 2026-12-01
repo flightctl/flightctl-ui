@@ -12,7 +12,7 @@ const PendingEnrollmentRequestsBadge = () => {
     return null;
   }
 
-  const text = t('{{ count }} devices pending approval', { count });
+  const text = t('{{ count }} onboarding requests need review', { count });
   return (
     <Badge className="fctl-pending-ers-badge pf-v6-u-ml-md" screenReaderText={text}>
       <WithTooltip showTooltip content={text}>
