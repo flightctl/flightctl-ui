@@ -277,8 +277,24 @@
     "type": "console.page/route",
     "properties": {
       "exact": true,
+      "path": ["/edge/approvalpolicies/:approvalPolicyId"],
+      "component": { "$codeRef": "ApprovalPolicyDetailsPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
       "path": ["/edge/certificates"],
       "component": { "$codeRef": "CertificatesPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
+      "path": ["/edge/certificates/:certificateId"],
+      "component": { "$codeRef": "CertificateDetailsPage" }
     }
   },
   {

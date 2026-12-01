@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { type TFunction } from 'react-i18next';
 import { Tbody } from '@patternfly/react-table';
-import { SelectList, SelectOption, ToolbarItem } from '@patternfly/react-core';
-import { MicrochipIcon } from '@patternfly/react-icons/dist/js/icons';
+import { EmptyStateBody, SelectList, SelectOption, ToolbarItem } from '@patternfly/react-core';
+import { SearchIcon } from '@patternfly/react-icons/dist/js/icons/search-icon';
 
 import { type EnrollmentRequest, ResourceKind } from '@flightctl/types';
 import Table, { type ApiTableColumn } from '../Table/Table';
@@ -30,7 +30,11 @@ import { type DeleteGuardResult } from '../modals/DeleteModal/DeleteModal';
 
 const EnrollmentRequestEmptyState = () => {
   const { t } = useTranslation();
-  return <ResourceListEmptyState icon={MicrochipIcon} titleText={t('No onboarding requests here!')} />;
+  return (
+    <ResourceListEmptyState icon={SearchIcon} titleText={t('No device onboarding requests yet')}>
+      <EmptyStateBody>{t('Requests will appear here after a device submits an onboarding request.')}</EmptyStateBody>
+    </ResourceListEmptyState>
+  );
 };
 
 export const getEnrollmentRequestTableColumns = (t: TFunction): ApiTableColumn[] => [
