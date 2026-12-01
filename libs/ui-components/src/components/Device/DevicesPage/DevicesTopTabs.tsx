@@ -12,13 +12,15 @@ export type DevicesTopTabKey = 'your-devices' | 'onboarding';
 type DevicesTopTabsProps = {
   activeTab: DevicesTopTabKey;
   children: React.ReactNode;
+  canAccessOnboarding: boolean;
+  onboardingHref: string;
 };
 
 /**
  * Top-level Devices navigation: Your devices ↔ Device onboarding.
  * Tabs are routed (role="nav" + href), matching Device onboarding sub-tabs.
  */
-const DevicesTopTabs = ({ activeTab, children }: DevicesTopTabsProps) => {
+const DevicesTopTabs = ({ activeTab, children, canAccessOnboarding, onboardingHref }: DevicesTopTabsProps) => {
   const { t } = useTranslation();
   const {
     router: { useNavigate, appRoutes },
@@ -26,13 +28,16 @@ const DevicesTopTabs = ({ activeTab, children }: DevicesTopTabsProps) => {
   const navigate = useNavigate();
 
   const devicesHref = appRoutes[ROUTE.DEVICES];
-  const onboardingHref = appRoutes[ROUTE.ENROLLMENT_REQUESTS];
 
   const hrefFor = (tabKey: DevicesTopTabKey) => (tabKey === 'onboarding' ? onboardingHref : devicesHref);
 
   const onSelect = (event: React.MouseEvent | React.KeyboardEvent | undefined, tabIndex: string | number) => {
     event?.preventDefault();
-    navigate(hrefFor(tabIndex as DevicesTopTabKey));
+    const tabKey = tabIndex as DevicesTopTabKey;
+    if (tabKey === 'onboarding' && !canAccessOnboarding) {
+      return;
+    }
+    navigate(hrefFor(tabKey));
   };
 
   return (
@@ -46,9 +51,11 @@ const DevicesTopTabs = ({ activeTab, children }: DevicesTopTabsProps) => {
       <Tab eventKey="your-devices" href={devicesHref} title={<TabTitleText>{t('Your devices')}</TabTitleText>}>
         {activeTab === 'your-devices' ? children : null}
       </Tab>
-      <Tab eventKey="onboarding" href={onboardingHref} title={<TabTitleText>{t('Device onboarding')}</TabTitleText>}>
-        {activeTab === 'onboarding' ? children : null}
-      </Tab>
+      {canAccessOnboarding && (
+        <Tab eventKey="onboarding" href={onboardingHref} title={<TabTitleText>{t('Device onboarding')}</TabTitleText>}>
+          {activeTab === 'onboarding' ? children : null}
+        </Tab>
+      )}
     </Tabs>
   );
 };

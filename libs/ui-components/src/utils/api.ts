@@ -1,6 +1,8 @@
 import {
+  type CertificateSigningRequestList,
   ConditionStatus,
   type DeviceList,
+  type EnrollmentApprovalPolicyList,
   type EnrollmentRequestList,
   type FleetList,
   type ObjectMeta,
@@ -14,6 +16,8 @@ import type { AnnotationType, FleetStatusType, GenericCondition, GenericConditio
 
 export type ApiList =
   | EnrollmentRequestList
+  | EnrollmentApprovalPolicyList
+  | CertificateSigningRequestList
   | DeviceList
   | FleetList
   | RepositoryList

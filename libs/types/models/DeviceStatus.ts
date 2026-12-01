@@ -18,6 +18,7 @@ import type { DeviceResourceStatus } from './DeviceResourceStatus';
 import type { DeviceSummaryStatus } from './DeviceSummaryStatus';
 import type { DeviceSystemInfo } from './DeviceSystemInfo';
 import type { DeviceSystemInfoStatus } from './DeviceSystemInfoStatus';
+import type { DeviceUpdateContext } from './DeviceUpdateContext';
 import type { DeviceUpdatedStatus } from './DeviceUpdatedStatus';
 import type { FirmwareStatus } from './FirmwareStatus';
 import type { SystemdUnitStatus } from './SystemdUnitStatus';
@@ -44,6 +45,7 @@ export type DeviceStatus = {
   config: DeviceConfigStatus;
   os: DeviceOsStatus;
   updated: DeviceUpdatedStatus;
+  updateContext?: DeviceUpdateContext;
   summary: DeviceSummaryStatus;
   /**
    * The last time the device was seen by the service (NOTE: this property is not returned by the API).

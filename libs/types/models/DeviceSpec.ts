@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { ApplicationProviderSpec } from './ApplicationProviderSpec';
 import type { ConfigProviderSpec } from './ConfigProviderSpec';
+import type { ConfigResource } from './ConfigResource';
 import type { DeviceConsole } from './DeviceConsole';
 import type { DeviceDecommission } from './DeviceDecommission';
 import type { DeviceOsSpec } from './DeviceOsSpec';
@@ -16,6 +17,10 @@ import type { ResourceMonitor } from './ResourceMonitor';
 export type DeviceSpec = {
   updatePolicy?: DeviceUpdatePolicySpec;
   os?: DeviceOsSpec;
+  /**
+   * Configuration resources that the agent translates into component-specific settings.
+   */
+  configResources?: Array<ConfigResource>;
   /**
    * List of config providers.
    */

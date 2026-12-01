@@ -12,13 +12,18 @@ import { useDevices } from './useDevices';
 import { useDeviceBackendFilters } from './useDeviceBackendFilters';
 
 import PageWithPermissions from '../../common/PageWithPermissions';
-import { RESOURCE, VERB } from '../../../types/rbac';
-import { usePermissionsContext } from '../../common/PermissionsContext';
+import { useDeviceOnboardingAccess } from '../../EnrollmentRequest/useDeviceOnboardingAccess';
 import EnrolledDevicesTable from './EnrolledDevicesTable';
 import DecommissionedDevicesTable from './DecommissionedDevicesTable';
 import DevicesTopTabs from './DevicesTopTabs';
 
-const DevicesPage = ({ canListER }: { canListER: boolean }) => {
+const DevicesPage = ({
+  canAccessOnboarding,
+  onboardingHref,
+}: {
+  canAccessOnboarding: boolean;
+  onboardingHref: string;
+}) => {
   const { t } = useTranslation();
 
   const {
@@ -113,28 +118,36 @@ const DevicesPage = ({ canListER }: { canListER: boolean }) => {
 
   return (
     <ListPage title={t('Devices')}>
-      {canListER ? <DevicesTopTabs activeTab="your-devices">{yourDevicesContent}</DevicesTopTabs> : yourDevicesContent}
+      {canAccessOnboarding ? (
+        <DevicesTopTabs activeTab="your-devices" canAccessOnboarding onboardingHref={onboardingHref}>
+          {yourDevicesContent}
+        </DevicesTopTabs>
+      ) : (
+        yourDevicesContent
+      )}
     </ListPage>
   );
 };
 
 const DevicesPageWithPermissions = () => {
-  const { checkPermissions, loading } = usePermissionsContext();
   const {
     router: { Navigate, appRoutes },
   } = useAppContext();
-  const [canListDevice, canListER] = checkPermissions([
-    { kind: RESOURCE.DEVICE, verb: VERB.LIST },
-    { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.LIST },
-  ]);
+  const {
+    loading,
+    canListDevices: canListDevice,
+    canAccessOnboarding,
+    firstAllowedRoute,
+  } = useDeviceOnboardingAccess();
+  const onboardingHref = firstAllowedRoute || appRoutes[ROUTE.ENROLLMENT_REQUESTS];
 
-  if (!loading && !canListDevice && canListER) {
-    return <Navigate to={appRoutes[ROUTE.ENROLLMENT_REQUESTS]} replace />;
+  if (!loading && !canListDevice && canAccessOnboarding && firstAllowedRoute) {
+    return <Navigate to={firstAllowedRoute} replace />;
   }
 
   return (
-    <PageWithPermissions loading={loading} allowed={canListDevice || canListER}>
-      <DevicesPage canListER={canListER} />
+    <PageWithPermissions loading={loading} allowed={canListDevice || canAccessOnboarding}>
+      <DevicesPage canAccessOnboarding={canAccessOnboarding} onboardingHref={onboardingHref} />
     </PageWithPermissions>
   );
 };
