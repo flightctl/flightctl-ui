@@ -69,6 +69,25 @@ export const getDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceTy
   }
 };
 
+export const getCannotDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceType) => {
+  switch (resourceType) {
+    case 'catalogItem':
+      return t('This catalog item cannot be deleted');
+    case 'application':
+      return t('This application cannot be deleted');
+    case 'os':
+      return t('This system image cannot be deleted');
+    case ResourceKind.DEVICE:
+      return t('This device cannot be deleted');
+    case ResourceKind.ENROLLMENT_REQUEST:
+      return t('This onboarding request cannot be deleted');
+    case ResourceKind.RESOURCE_SYNC:
+      return t('This resource sync cannot be deleted');
+    default:
+      return t('This resource cannot be deleted');
+  }
+};
+
 type GuardState =
   | { status: 'allowed' }
   | { status: 'checking' }
@@ -123,7 +142,13 @@ const DeleteModal = ({ onDelete, onClose, resourceType, confirmText, deleteGuard
               </Bullseye>
             </StackItem>
           )}
-          {guardState.status === 'blocked' && <StackItem>{guardState.message}</StackItem>}
+          {guardState.status === 'blocked' && (
+            <StackItem>
+              <Alert isInline variant="info" title={getCannotDeleteLabel(t, resourceType)}>
+                {guardState.message}
+              </Alert>
+            </StackItem>
+          )}
           {guardState.status === 'allowed' && <StackItem>{confirmText}</StackItem>}
           {(error || guardState.status === 'error') && (
             <StackItem>
