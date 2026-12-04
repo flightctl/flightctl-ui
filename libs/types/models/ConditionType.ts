@@ -8,6 +8,7 @@
 export enum ConditionType {
   EnrollmentRequestApproved = 'Approved',
   EnrollmentRequestTPMVerified = 'TPMVerified',
+  EnrollmentRequestAutoApprovalPending = 'AutoApprovalPending',
   CertificateSigningRequestApproved = 'Approved',
   CertificateSigningRequestDenied = 'Denied',
   CertificateSigningRequestFailed = 'Failed',
@@ -21,6 +22,7 @@ export enum ConditionType {
   FleetRolloutInProgress = 'RolloutInProgress',
   DeviceUpdating = 'Updating',
   DeviceSpecValid = 'SpecValid',
+  DeviceOneTimeWindowsCompatible = 'OneTimeWindowsCompatible',
   DeviceMultipleOwners = 'MultipleOwners',
   DeviceLabelsSynced = 'LabelsSynced',
   DeviceDecommissioning = 'DeviceDecommissioning',
