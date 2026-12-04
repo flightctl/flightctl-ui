@@ -21,9 +21,11 @@ type FormSelectProps = {
   items: Record<string, string | SelectItem>;
   defaultId?: string;
   helperText?: React.ReactNode;
+  label?: string;
   placeholderText?: string;
   isValidTypedItem?: (value: string) => boolean;
   transformTypedItem?: (value: string) => string;
+  onChangeCustom?: (value: string) => void;
 };
 
 const isItemObject = (item: string | SelectItem): item is SelectItem => typeof item === 'object';
@@ -35,9 +37,11 @@ const FormSelectTypeahead = ({
   items,
   defaultId,
   helperText,
+  label,
   placeholderText,
   isValidTypedItem,
   transformTypedItem,
+  onChangeCustom,
   children,
 }: React.PropsWithChildren<FormSelectProps>) => {
   const [field, meta, { setValue, setTouched }] = useField<string>({
@@ -134,6 +138,7 @@ const FormSelectTypeahead = ({
           event.preventDefault();
           setTouched(true);
           setValue(focusedItem, true);
+          onChangeCustom?.(focusedItem);
           setInputValue(undefined);
           setIsOpen(false);
           resetActiveAndFocusedItem();
@@ -164,6 +169,7 @@ const FormSelectTypeahead = ({
         onSelect={(_, value) => {
           setTouched(true);
           setValue(value as string, true);
+          onChangeCustom?.(value as string);
           setInputValue(undefined);
           setIsOpen(false);
           resetActiveAndFocusedItem();
@@ -220,12 +226,14 @@ const FormSelectTypeahead = ({
                   const transformedValue = transformTypedItem?.(inputValue) || inputValue;
                   setInputValue(undefined);
                   void setValue(transformedValue);
+                  onChangeCustom?.(transformedValue);
                   setIsOpen(false);
                 }}
                 id={`create-typeahead-select-input-${name}`}
                 autoComplete="off"
                 role="combobox"
                 isExpanded={isOpen}
+                aria-label={label}
                 aria-controls={`${fieldId}-listbox`}
                 placeholder={placeholderText}
                 onKeyDown={onInputKeyDown}

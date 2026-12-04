@@ -75,7 +75,9 @@ const CustomizedUpdatesSection = ({ isReadOnly }: { isReadOnly: boolean }) => {
         <CheckboxField
           name="updatePolicy.isCustomized"
           label={t('Set maintenance windows')}
-          description={t('Maintenance windows control when devices may download and install updates.')}
+          description={t(
+            'Control when devices may download and install updates. Add a recurring Daily/Weekly window and/or one-time windows. Work that has already started can finish after a window ends.',
+          )}
           isDisabled={isReadOnly}
           body={updatePolicy.isCustomized && <UpdateStepUpdatePolicy isReadOnly={isReadOnly} />}
         />
