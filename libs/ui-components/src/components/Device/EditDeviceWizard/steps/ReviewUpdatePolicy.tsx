@@ -7,17 +7,22 @@ import {
   Stack,
   StackItem,
 } from '@patternfly/react-core';
+import type { TFunction } from 'i18next';
 
 import type {
   DeltaGenerationForm,
   DisruptionBudgetForm,
+  OneTimeWindowForm,
   RolloutPolicyForm,
   UpdatePolicyForm,
 } from '../../../../types/deviceSpec';
 
 import { useTranslation } from '../../../../hooks/useTranslation';
+import { getCalendarDateDisplay } from '../../../../utils/dates';
 import LabelsView from '../../../common/LabelsView';
 import { getDownloadPolicyText, getInstallPolicyText } from '../../../Fleet/CreateFleet/fleetSpecUtils';
+import { groupOneTimeWindowEntries, hasRecurringSchedule, localDeviceTimezone } from '../../../../utils/time';
+import { getTimeZoneLabel } from '../../../../hooks/useTimeZones';
 
 export const ReviewRolloutPolicy = ({ rolloutPolicy }: { rolloutPolicy: RolloutPolicyForm }) => {
   const { t } = useTranslation();
@@ -68,16 +73,94 @@ export const ReviewDisruptionBudget = ({ disruptionBudget }: { disruptionBudget:
   );
 };
 
+type ReviewOneTimeEntry = {
+  schedule: 'download' | 'install';
+  window: OneTimeWindowForm;
+};
+
+const formatOneTimeWindowText = (window: OneTimeWindowForm, t: TFunction) => {
+  const date = getCalendarDateDisplay(window.date);
+  const start = window.startsAt;
+  const hasGrace = Boolean(window.startGraceDuration && window.startGraceDuration !== '0s');
+  // Only append a timezone when the window overrides the schedule; inherited TZs are omitted.
+  if (window.timeZone) {
+    const timeZone = window.timeZone === localDeviceTimezone ? t('Device local') : window.timeZone;
+    return hasGrace
+      ? t('{{ date }} from {{ start }} ({{ timeZone }}), grace {{ grace }}', {
+          date,
+          start,
+          timeZone,
+          grace: window.startGraceDuration,
+        })
+      : t('{{ date }} from {{ start }} ({{ timeZone }})', { date, start, timeZone });
+  }
+  return hasGrace
+    ? t('{{ date }} from {{ start }}, grace {{ grace }}', {
+        date,
+        start,
+        grace: window.startGraceDuration,
+      })
+    : t('{{ date }} from {{ start }}', { date, start });
+};
+
+/** Paired download+install windows share one review line when schedule fields match and neither overrides TZ. */
+const canGroupPairedOneTimeWindows = (download: OneTimeWindowForm, install: OneTimeWindowForm) =>
+  download.startsAt === install.startsAt &&
+  download.startGraceDuration === install.startGraceDuration &&
+  !download.timeZone &&
+  !install.timeZone;
+
 export const ReviewUpdatePolicy = ({ updatePolicy }: { updatePolicy: UpdatePolicyForm }) => {
   const { t } = useTranslation();
+  const downloadWindows = updatePolicy.downloadOneTimeWindows || [];
+  const installWindows = updatePolicy.installOneTimeWindows || [];
+  const hasSeparateUpdateSchedule =
+    updatePolicy.downloadAndInstallDiffer || updatePolicy.installTimeZone !== updatePolicy.downloadTimeZone;
+
+  const timezoneLine = updatePolicy.timeZonesDiffer
+    ? `${t('Global timezone')}: ${t('Download')}: ${getTimeZoneLabel(updatePolicy.downloadTimeZone, t)}, ${t('Install')}: ${getTimeZoneLabel(updatePolicy.installTimeZone, t)}`
+    : `${t('Global timezone')}: ${getTimeZoneLabel(updatePolicy.downloadTimeZone, t)}`;
+
+  const oneTimeEntries: ReviewOneTimeEntry[] = [
+    ...downloadWindows.map((window) => ({ schedule: 'download' as const, window })),
+    ...installWindows.map((window) => ({ schedule: 'install' as const, window })),
+  ];
+  const oneTimeGroups = groupOneTimeWindowEntries(oneTimeEntries);
+  const oneTimeDescriptions = oneTimeGroups.flatMap((group) => {
+    const download = group.find((entry) => entry.schedule === 'download');
+    const install = group.find((entry) => entry.schedule === 'install');
+    if (download && install && canGroupPairedOneTimeWindows(download.window, install.window)) {
+      return [formatOneTimeWindowText(download.window, t)];
+    }
+    return group.map((entry) => {
+      const text = formatOneTimeWindowText(entry.window, t);
+      // Unpaired windows must say which schedule they allow.
+      const side = entry.schedule === 'install' ? t('Update') : t('Download');
+      return `${side}: ${text}`;
+    });
+  });
+
   return (
     <Stack hasGutter>
-      <StackItem>
-        {t('Download window')}: {getDownloadPolicyText(updatePolicy, t)}
-      </StackItem>
-      {updatePolicy.downloadAndInstallDiffer && (
+      {updatePolicy.isCustomized && <StackItem>{timezoneLine}</StackItem>}
+      {updatePolicy.downloadCron ? (
         <StackItem>
-          {t('Install window')}: {getInstallPolicyText(updatePolicy, t)}
+          {t('Download window')}: {getDownloadPolicyText(updatePolicy, t)}
+        </StackItem>
+      ) : null}
+      {hasSeparateUpdateSchedule && updatePolicy.installCron ? (
+        <StackItem>
+          {t('Update window')}: {getInstallPolicyText(updatePolicy, t)}
+        </StackItem>
+      ) : null}
+      {!hasRecurringSchedule(updatePolicy) && (
+        <StackItem>
+          {t('Recurring schedule')}: {t('None')}
+        </StackItem>
+      )}
+      {oneTimeDescriptions.length > 0 && (
+        <StackItem>
+          {t('One-time windows')}: {oneTimeDescriptions.join('; ')}
         </StackItem>
       )}
     </Stack>

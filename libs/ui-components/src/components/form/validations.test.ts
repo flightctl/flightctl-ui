@@ -1,11 +1,12 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18next from 'i18next';
 import * as Yup from 'yup';
 import { getIn, yupToFormErrors } from 'formik';
 
 import { AppType } from '@flightctl/types';
-import { AppSpecType, type ApplicationEntry, type PortMapping } from '../../types/deviceSpec';
-import { isDuplicatePortMapping, validApplicationsSchema } from './validations';
+import { AppSpecType, type ApplicationEntry, type PortMapping, type UpdatePolicyForm } from '../../types/deviceSpec';
+import { UpdateScheduleMode } from '../../utils/time';
+import { isDuplicatePortMapping, validApplicationsSchema, validUpdatePolicySchema } from './validations';
 
 const app = (name: string, ports: PortMapping[]): ApplicationEntry => ({
   type: 'manual',
@@ -24,6 +25,32 @@ const app = (name: string, ports: PortMapping[]): ApplicationEntry => ({
 
 const translations = i18next.createInstance();
 const schema = Yup.object({ applications: validApplicationsSchema(translations.t) });
+
+const oneTimeOnlyUpdatePolicy = (overrides: Partial<UpdatePolicyForm> = {}): UpdatePolicyForm => ({
+  isCustomized: true,
+  downloadAndInstallDiffer: false,
+  timeZonesDiffer: false,
+  downloadStartsAt: '',
+  downloadStartGraceDuration: '',
+  downloadScheduleMode: UpdateScheduleMode.Daily,
+  downloadWeekDays: [true, true, true, true, true, true, true],
+  downloadTimeZone: 'UTC',
+  installStartsAt: '',
+  installStartGraceDuration: '',
+  installScheduleMode: UpdateScheduleMode.Daily,
+  installWeekDays: [true, true, true, true, true, true, true],
+  installTimeZone: 'UTC',
+  downloadOneTimeWindows: [{ id: '1', date: '2027-11-15', startsAt: '22:00', startGraceDuration: '90m' }],
+  installOneTimeWindows: [],
+  ...overrides,
+});
+
+const recurringScheduleFields: Partial<UpdatePolicyForm> = {
+  downloadStartsAt: '00:00',
+  downloadStartGraceDuration: '30m',
+  installStartsAt: '00:00',
+  installStartGraceDuration: '30m',
+};
 
 beforeAll(async () => {
   await translations.init({ lng: 'en', resources: { en: { translation: {} } } });
@@ -145,5 +172,97 @@ describe('container host port validation', () => {
 
   it('detects an occupied host port in the port editor regardless of target port', () => {
     expect(isDuplicatePortMapping('8080', '81', [{ hostPort: '8080', targetPort: '80' }])).toBe(true);
+  });
+});
+
+describe('validUpdatePolicySchema', () => {
+  // The fixtures use fixed 2027 dates; freeze time so window expiry does not age the tests.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('accepts a one-time-only update policy without recurring fields', () => {
+    expect(validUpdatePolicySchema(translations.t).isValidSync(oneTimeOnlyUpdatePolicy())).toBe(true);
+  });
+
+  it('rejects a supported recurring schedule with an empty start time', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      ...recurringScheduleFields,
+      downloadCron: '0 2 * * *',
+      downloadStartsAt: '',
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('rejects a separate install schedule with an empty start time', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      ...recurringScheduleFields,
+      downloadAndInstallDiffer: true,
+      downloadCron: '0 2 * * *',
+      installCron: '0 3 * * *',
+      installStartsAt: '',
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('rejects a one-time window with a 24-hour clock violation', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      downloadOneTimeWindows: [{ id: '1', date: '2027-11-15', startsAt: '99:00', startGraceDuration: '30m' }],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('rejects a one-time window without a start grace duration', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      downloadOneTimeWindows: [{ id: '1', date: '2027-11-15', startsAt: '22:00', startGraceDuration: '' }],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('rejects a one-time window with an invalid start grace duration', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      downloadOneTimeWindows: [{ id: '1', date: '2027-11-15', startsAt: '22:00', startGraceDuration: '22:00' }],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('accepts durations longer than a day', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      downloadOneTimeWindows: [{ id: '1', date: '2027-11-15', startsAt: '22:00', startGraceDuration: '25h' }],
+      installOneTimeWindows: [{ id: '2', date: '2027-11-16', startsAt: '22:00', startGraceDuration: '2h' }],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(true);
+  });
+
+  it('requires a start grace duration for an editable recurring schedule', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      ...recurringScheduleFields,
+      downloadCron: '0 2 * * *',
+      downloadStartGraceDuration: '',
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('rejects a customized policy with no recurring or one-time windows', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      downloadOneTimeWindows: [],
+      installOneTimeWindows: [],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(false);
+  });
+
+  it('accepts a customized policy with only a recurring schedule', () => {
+    const policy = oneTimeOnlyUpdatePolicy({
+      ...recurringScheduleFields,
+      downloadCron: '0 2 * * *',
+      downloadOneTimeWindows: [],
+      installOneTimeWindows: [],
+    });
+    expect(validUpdatePolicySchema(translations.t).isValidSync(policy)).toBe(true);
   });
 });

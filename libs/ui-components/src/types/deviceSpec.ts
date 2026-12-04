@@ -341,19 +341,33 @@ export type DisruptionBudgetForm = DisruptionBudget & {
   isCustomized: boolean;
 };
 
+/** One-time maintenance window edited in the UI. Start + grace duration are mapped to startTime/startGraceDuration. */
+export type OneTimeWindowForm = {
+  id: string;
+  date: string;
+  startsAt: string;
+  startGraceDuration: string;
+  timeZone?: string;
+};
+
 export type UpdatePolicyForm = {
   isCustomized: boolean;
   downloadAndInstallDiffer: boolean;
+  /** UI state for showing one shared timezone or separate download and install timezones. */
+  timeZonesDiffer: boolean;
   downloadStartsAt?: string;
-  downloadEndsAt?: string;
   downloadStartGraceDuration?: string;
   downloadScheduleMode: UpdateScheduleMode;
   downloadWeekDays: boolean[];
   downloadTimeZone: string;
   installStartsAt?: string;
-  installEndsAt?: string;
   installStartGraceDuration?: string;
   installScheduleMode: UpdateScheduleMode;
   installWeekDays: boolean[];
   installTimeZone: string;
+  /** Raw recurring cron (`at`). Its presence means a recurring schedule exists; unsupported expressions are not rewritten. */
+  downloadCron?: string;
+  installCron?: string;
+  downloadOneTimeWindows: OneTimeWindowForm[];
+  installOneTimeWindows: OneTimeWindowForm[];
 };
