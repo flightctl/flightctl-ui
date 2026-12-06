@@ -15,9 +15,6 @@ import {
   GridItem,
   List,
   ListItem,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
   PageSection,
   Spinner,
   Stack,
@@ -25,19 +22,16 @@ import {
   Title,
 } from '@patternfly/react-core';
 import { ArrowLeftIcon } from '@patternfly/react-icons/dist/js/icons/arrow-left-icon';
-import { Trans } from 'react-i18next';
 
 import { type EnrollmentRequest } from '@flightctl/types';
 
 import DeviceOnboardingLayout from './DeviceOnboardingLayout';
 import { useAppContext } from '../../hooks/useAppContext';
 import { useDeviceSystemInfo } from '../../hooks/useDeviceSystemInfo';
-import { useFetch } from '../../hooks/useFetch';
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Link, ROUTE, useNavigate } from '../../hooks/useNavigate';
 import { timeSinceText } from '../../utils/dates';
-import { getErrorMessage } from '../../utils/error';
 import {
   EnrollmentRequestStatus as EnrollmentRequestStatusType,
   getApprovalStatus,
@@ -45,7 +39,6 @@ import {
 } from '../../utils/status/enrollmentRequest';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
-import FlightCtlModal from '../common/FlightCtlModal';
 import LabelsView from '../common/LabelsView';
 import ResourceLink from '../common/ResourceLink';
 import DetailsPageCard from '../DetailsPage/DetailsPageCard';
@@ -81,7 +74,6 @@ const EnrollmentRequestReview = ({
   onResolved,
 }: EnrollmentRequestReviewProps) => {
   const { t } = useTranslation();
-  const { put } = useFetch();
   const navigate = useNavigate();
   const {
     router: { useParams },
@@ -97,9 +89,6 @@ const EnrollmentRequestReview = ({
   });
 
   const [isApprovalModalOpen, setIsApprovalModalOpen] = React.useState(false);
-  const [isRejectModalOpen, setIsRejectModalOpen] = React.useState(false);
-  const [isRejecting, setIsRejecting] = React.useState(false);
-  const [rejectError, setRejectError] = React.useState<string>();
 
   const deviceStatus = er?.spec.deviceStatus;
   const { systemInfo: systemInfoResult, customInfo: customInfoResult } = useDeviceSystemInfo(
@@ -160,20 +149,6 @@ const EnrollmentRequestReview = ({
     }
     return entries;
   }, [er, t]);
-
-  const rejectRequest = async () => {
-    setRejectError(undefined);
-    setIsRejecting(true);
-    try {
-      await put(`enrollmentrequests/${enrollmentRequestId}/approval`, { approved: false });
-      setIsRejectModalOpen(false);
-      handleResolved();
-    } catch (err) {
-      setRejectError(getErrorMessage(err));
-    } finally {
-      setIsRejecting(false);
-    }
-  };
 
   if (loading && !er) {
     return (
@@ -253,14 +228,9 @@ const EnrollmentRequestReview = ({
               </FlexItem>
               {canApprove && isPending && (
                 <FlexItem>
-                  <Flex gap={{ default: 'gapSm' }}>
-                    <Button variant="primary" onClick={() => setIsApprovalModalOpen(true)}>
-                      {t('Approve')}
-                    </Button>
-                    <Button variant="danger" onClick={() => setIsRejectModalOpen(true)}>
-                      {t('Reject')}
-                    </Button>
-                  </Flex>
+                  <Button variant="primary" onClick={() => setIsApprovalModalOpen(true)}>
+                    {t('Approve')}
+                  </Button>
                 </FlexItem>
               )}
             </Flex>
@@ -422,43 +392,6 @@ const EnrollmentRequestReview = ({
                 }
               }}
             />
-          )}
-
-          {isRejectModalOpen && (
-            <FlightCtlModal isOpen onClose={() => setIsRejectModalOpen(false)} variant="small">
-              <ModalHeader title={t('Reject onboarding request?')} titleIconVariant="warning" />
-              <ModalBody>
-                <Stack hasGutter>
-                  <StackItem>
-                    <Trans t={t} values={{ deviceId }}>
-                      Are you sure you want to reject onboarding request <b>{'{{deviceId}}'}</b>?
-                    </Trans>
-                  </StackItem>
-                  {rejectError && (
-                    <StackItem>
-                      <Alert isInline variant="danger" title={t('An error occurred')}>
-                        {rejectError}
-                      </Alert>
-                    </StackItem>
-                  )}
-                </Stack>
-              </ModalBody>
-              <ModalFooter>
-                <Button
-                  variant="danger"
-                  isLoading={isRejecting}
-                  isDisabled={isRejecting}
-                  onClick={() => {
-                    void rejectRequest();
-                  }}
-                >
-                  {t('Reject')}
-                </Button>
-                <Button variant="link" onClick={() => setIsRejectModalOpen(false)} isDisabled={isRejecting}>
-                  {t('Cancel')}
-                </Button>
-              </ModalFooter>
-            </FlightCtlModal>
           )}
         </Stack>
       </PageSection>

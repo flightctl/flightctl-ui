@@ -1,6 +1,8 @@
 import upperFirst from 'lodash/upperFirst';
 import toLower from 'lodash/toLower';
 
+import { type TFunction } from 'i18next';
+
 import type { Condition } from '@flightctl/types';
 
 export const getErrorMessage = (error: unknown): string => {
@@ -31,3 +33,33 @@ export const isResourceVersionTestFailure = (error: unknown): boolean => {
 // The API throws an Error whose message starts with the HTTP status (e.g. "Error 404: Not Found").
 // Anchor to that prefix so a stray "404" elsewhere in an error body can't be misread as Not Found.
 export const isNotFoundError = (error: unknown): boolean => /^Error 404\b/.test(getErrorMessage(error));
+
+const getErrorStatusCode = (error: unknown): number | undefined => {
+  const match = /^Error (\d{3})\b/.exec(getErrorMessage(error));
+  return match ? Number(match[1]) : undefined;
+};
+
+/**
+ * Turns a failed approval of an onboarding request into an actionable message.
+ * The API detail is appended for validation (400) errors, where it explains what to fix.
+ */
+export const getApproveRequestErrorMessage = (t: TFunction, error: unknown): string => {
+  const message = getErrorMessage(error);
+  switch (getErrorStatusCode(error)) {
+    case 403:
+      return t('You do not have permission to approve onboarding requests. Ask an administrator for access.');
+    case 404:
+      return t('This onboarding request no longer exists. Go back to the list and refresh it.');
+    case 409:
+      return t(
+        'This onboarding request was changed or already decided by someone else. Refresh the page to see its current state.',
+      );
+    case 429:
+    case 503:
+      return t('Flight Control is busy right now. Wait a moment and try approving again.');
+    case 400:
+      return t('The request could not be approved. {{details}}', { details: message });
+    default:
+      return message;
+  }
+};

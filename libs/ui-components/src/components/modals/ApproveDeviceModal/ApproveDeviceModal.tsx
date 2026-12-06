@@ -6,7 +6,7 @@ import FlightCtlModal from '@flightctl/ui-components/src/components/common/Fligh
 import { Formik } from 'formik';
 
 import { useFetch } from '../../../hooks/useFetch';
-import { getErrorMessage } from '../../../utils/error';
+import { getApproveRequestErrorMessage } from '../../../utils/error';
 import ApproveDeviceForm, { type ApproveDeviceFormProps, type ApproveDeviceFormValues } from './ApproveDeviceForm';
 import {
   EnrollmentRequestStatus as EnrollmentRequestStatusType,
@@ -47,7 +47,7 @@ const DeviceEnrollmentModal: React.FC<DeviceEnrollmentModalProps> = ({ enrollmen
           });
           onClose(true);
         } catch (e) {
-          setError(getErrorMessage(e));
+          setError(getApproveRequestErrorMessage(t, e));
         }
       }}
     >

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { isNotFoundError } from './error';
+import { type TFunction } from 'i18next';
+
+import { getApproveRequestErrorMessage, isNotFoundError } from './error';
 
 describe('isNotFoundError', () => {
   it.each([
@@ -18,5 +20,37 @@ describe('isNotFoundError', () => {
     { name: 'undefined', error: undefined, expected: false },
   ])('$name', ({ error, expected }) => {
     expect(isNotFoundError(error)).toBe(expected);
+  });
+});
+
+describe('getApproveRequestErrorMessage', () => {
+  const t = ((key: string, options?: Record<string, unknown>) =>
+    options ? key.replace('{{details}}', String(options.details)) : key) as unknown as TFunction;
+
+  it.each([
+    { status: 403, expected: 'You do not have permission to approve onboarding requests' },
+    { status: 404, expected: 'no longer exists' },
+    { status: 409, expected: 'changed or already decided' },
+    { status: 429, expected: 'busy right now' },
+    { status: 503, expected: 'busy right now' },
+  ])('explains HTTP $status and what to do next', ({ status, expected }) => {
+    expect(getApproveRequestErrorMessage(t, new Error(`Error ${status}: Whatever`))).toContain(expected);
+  });
+
+  it('keeps the API detail for validation errors', () => {
+    const message = getApproveRequestErrorMessage(t, new Error('Error 400: Bad Request: label key is invalid'));
+    expect(message).toContain('could not be approved');
+    expect(message).toContain('label key is invalid');
+  });
+
+  it('falls back to the raw message for other errors', () => {
+    expect(getApproveRequestErrorMessage(t, new Error('Error 500: boom'))).toBe('Error 500: boom');
+    expect(getApproveRequestErrorMessage(t, 'network down')).toBe('network down');
+  });
+
+  it('does not misread a status code that is not at the start of the message', () => {
+    expect(getApproveRequestErrorMessage(t, new Error('failed with Error 403 inside'))).toBe(
+      'failed with Error 403 inside',
+    );
   });
 });
