@@ -92,7 +92,15 @@ const OrganizationDisplay = ({ organization, hasSingleOrg, onSwitchOrganization 
   );
 };
 
-const listRoutes = [ROUTE.FLEETS, ROUTE.DEVICES, ROUTE.REPOSITORIES, ROUTE.ENROLLMENT_REQUESTS, ROUTE.AUTH_PROVIDERS];
+const listRoutes = [
+  ROUTE.FLEETS,
+  ROUTE.DEVICES,
+  ROUTE.REPOSITORIES,
+  ROUTE.ENROLLMENT_REQUESTS,
+  ROUTE.APPROVAL_POLICIES,
+  ROUTE.CERTIFICATES,
+  ROUTE.AUTH_PROVIDERS,
+];
 
 const getRedirectPathAfterOrgSwitch = (pathname: string, appRoutes: Record<ROUTE, string>): string => {
   const routeMapping: Array<{ detailRoutes: ROUTE[]; listRoute: ROUTE }> = [
@@ -100,6 +108,8 @@ const getRedirectPathAfterOrgSwitch = (pathname: string, appRoutes: Record<ROUTE
     { detailRoutes: [ROUTE.DEVICE_DETAILS, ROUTE.DEVICE_EDIT], listRoute: ROUTE.DEVICES },
     { detailRoutes: [ROUTE.REPO_DETAILS, ROUTE.REPO_EDIT], listRoute: ROUTE.REPOSITORIES },
     { detailRoutes: [ROUTE.ENROLLMENT_REQUEST_DETAILS], listRoute: ROUTE.ENROLLMENT_REQUESTS },
+    { detailRoutes: [ROUTE.APPROVAL_POLICY_DETAILS], listRoute: ROUTE.APPROVAL_POLICIES },
+    { detailRoutes: [ROUTE.CERTIFICATE_DETAILS], listRoute: ROUTE.CERTIFICATES },
     { detailRoutes: [ROUTE.AUTH_PROVIDER_DETAILS, ROUTE.AUTH_PROVIDER_EDIT], listRoute: ROUTE.AUTH_PROVIDERS },
   ];
 
