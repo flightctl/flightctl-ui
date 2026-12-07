@@ -11,6 +11,8 @@ import {
   Title,
 } from '@patternfly/react-core';
 
+import { ArrowLeftIcon } from '@patternfly/react-icons/dist/js/icons/arrow-left-icon';
+
 import { getErrorMessage } from '../../utils/error';
 import DetailsNotFound from './DetailsNotFound';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -32,6 +34,8 @@ export type DetailsPageProps = {
     | 'Devices'
     | 'Repositories'
     | 'Enrollment requests'
+    | 'Approval policies'
+    | 'Certificates'
     | 'Authentication providers'
     | 'Image builds';
   resourceTypeLabel: string;
@@ -41,6 +45,8 @@ export type DetailsPageProps = {
   banner?: React.ReactNode;
   /** Optional data-testid for the title (e.g. "device-details-title") */
   titleDataTestId?: string;
+  /** When set, renders a "Back to ..." link instead of the breadcrumb, and an h2 title (page h1 is provided by a parent layout) */
+  backLinkLabel?: string;
 };
 
 const DetailsPage = ({
@@ -57,6 +63,7 @@ const DetailsPage = ({
   nav,
   banner,
   titleDataTestId,
+  backLinkLabel,
 }: DetailsPageProps) => {
   const { t } = useTranslation();
   let content = children;
@@ -78,23 +85,37 @@ const DetailsPage = ({
     );
   }
 
+  // Inside a parent layout (backLinkLabel), the parent already provides the horizontal padding
+  const sectionProps = backLinkLabel ? { padding: { default: 'noPadding' as const }, className: 'pf-v6-u-pt-md' } : {};
+  const contentSectionProps = backLinkLabel
+    ? { ...sectionProps, className: `${sectionProps.className} fctl-details-page__content--narrow` }
+    : sectionProps;
+
   return (
     <>
-      <PageSection hasBodyWrapper={false} type="breadcrumb">
-        <Breadcrumb>
-          <BreadcrumbItem>
-            <Link to={resourceLink}>{resourceTypeLabel}</Link>
-          </BreadcrumbItem>
-          <BreadcrumbItem isActive>
-            <ResourceLink id={breadcrumbTitle || id} />
-          </BreadcrumbItem>
-        </Breadcrumb>
-      </PageSection>
-      <PageSection hasBodyWrapper={false}>
+      {backLinkLabel ? (
+        <PageSection hasBodyWrapper={false} {...sectionProps}>
+          <Link to={resourceLink}>
+            <ArrowLeftIcon /> {backLinkLabel}
+          </Link>
+        </PageSection>
+      ) : (
+        <PageSection hasBodyWrapper={false} type="breadcrumb">
+          <Breadcrumb>
+            <BreadcrumbItem>
+              <Link to={resourceLink}>{resourceTypeLabel}</Link>
+            </BreadcrumbItem>
+            <BreadcrumbItem isActive>
+              <ResourceLink id={breadcrumbTitle || id} />
+            </BreadcrumbItem>
+          </Breadcrumb>
+        </PageSection>
+      )}
+      <PageSection hasBodyWrapper={false} {...sectionProps}>
         <Split hasGutter>
           <SplitItem isFilled>
             <Title
-              headingLevel="h1"
+              headingLevel={backLinkLabel ? 'h2' : 'h1'}
               size="3xl"
               role="heading"
               {...(titleDataTestId && { 'data-testid': titleDataTestId })}
@@ -111,7 +132,7 @@ const DetailsPage = ({
           {nav}
         </PageSection>
       )}
-      <PageSection hasBodyWrapper={false}>
+      <PageSection hasBodyWrapper={false} {...contentSectionProps}>
         <ErrorBoundary>{content}</ErrorBoundary>
       </PageSection>
     </>
