@@ -1,7 +1,11 @@
 import upperFirst from 'lodash/upperFirst';
 import toLower from 'lodash/toLower';
 
+import { type TFunction } from 'i18next';
+
 import type { Condition } from '@flightctl/types';
+
+import { ListLimitExceededError } from './listPaging';
 
 export const getErrorMessage = (error: unknown): string => {
   if (error instanceof Error) {
@@ -15,6 +19,14 @@ export const getErrorMessage = (error: unknown): string => {
   }
   return 'Unexpected error';
 };
+
+/** Like getErrorMessage, but explains in the user's language that a list was too long to load completely. */
+export const getListLoadErrorMessage = (t: TFunction, error: unknown): string =>
+  error instanceof ListLimitExceededError
+    ? t('There are too many items to load: the list was not fully loaded after {{maxFetches}} pages of results.', {
+        maxFetches: error.maxFetches,
+      })
+    : getErrorMessage(error);
 
 const uppercaseSentence = (s: string | undefined) => (s ? upperFirst(toLower(s)) : '');
 

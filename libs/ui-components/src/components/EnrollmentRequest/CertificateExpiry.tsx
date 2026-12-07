@@ -24,12 +24,15 @@ const CertificateExpiry = ({ csr }: CertificateExpiryProps) => {
   return (
     <>
       <span>{getCertificateExpiryText(t, csr)}</span>
-      {expiresSoon && (
-        <>
-          {' '}
-          <Label color="orange">{t('Expires soon')}</Label>
-        </>
-      )}
+      {/* The live region stays mounted, so screen readers announce the badge when it appears */}
+      <span aria-live="polite">
+        {expiresSoon && (
+          <>
+            {' '}
+            <Label color="orange">{t('Expires soon')}</Label>
+          </>
+        )}
+      </span>
     </>
   );
 };

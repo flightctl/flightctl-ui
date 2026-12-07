@@ -45,6 +45,9 @@ const ApprovalPoliciesPage = React.lazy(
 const ApprovalPolicyDetails = React.lazy(
   () => import('@flightctl/ui-components/src/components/EnrollmentRequest/ApprovalPolicyDetails/ApprovalPolicyDetails'),
 );
+const ApprovalPolicyWizard = React.lazy(
+  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/ApprovalPolicyWizard/ApprovalPolicyWizard'),
+);
 const CertificatesPage = React.lazy(
   () => import('@flightctl/ui-components/src/components/EnrollmentRequest/CertificatesPage'),
 );
@@ -243,6 +246,24 @@ const getAppRoutes = (t: TFunction): ExtendedRouteObject[] => [
     element: (
       <TitledRoute title={t('Approval policies')}>
         <ApprovalPoliciesPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/approvalpolicies/create',
+    title: t('Create approval policy'),
+    element: (
+      <TitledRoute title={t('Create approval policy')}>
+        <ApprovalPolicyWizard />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/approvalpolicies/edit/:approvalPolicyId',
+    title: t('Edit approval policy'),
+    element: (
+      <TitledRoute title={t('Edit approval policy')}>
+        <ApprovalPolicyWizard />
       </TitledRoute>
     ),
   },

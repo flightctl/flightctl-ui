@@ -85,10 +85,10 @@ export const getCertificateDisplayStatus = (
     return CertificateSigningRequestDisplayStatus.Failed;
   }
 
-  // Approved is not enough: the certificate must actually have been issued. `issuedAt` is unknown
-  // for historical issuance, so an issued `certificate` also counts.
-  const isIssued = !!csr.status?.issuedAt || !!csr.status?.certificate;
-  if (hasTrueCondition(csr, ConditionType.CertificateSigningRequestApproved) && isIssued) {
+  // Approved is not enough: the certificate must have been issued, and Active is only claimed when the
+  // issuance time is known. Without `issuedAt` (certificates issued before it was recorded, not backfilled)
+  // the expiry cannot be derived, so an expired certificate could not be told apart: report Unknown.
+  if (hasTrueCondition(csr, ConditionType.CertificateSigningRequestApproved) && !!csr.status?.issuedAt) {
     return CertificateSigningRequestDisplayStatus.Active;
   }
 

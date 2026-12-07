@@ -13,6 +13,7 @@ import {
   FlexItem,
   Grid,
   GridItem,
+  Label,
   List,
   ListItem,
   ModalBody,
@@ -40,9 +41,13 @@ import { timeSinceText } from '../../utils/dates';
 import { getErrorMessage } from '../../utils/error';
 import {
   EnrollmentRequestStatus as EnrollmentRequestStatusType,
+  EnrollmentRequestTpmVerificationStatus,
   getApprovalStatus,
   getEnrollmentDecisionText,
+  getTpmVerificationStatus,
+  getTpmVerifiedCondition,
 } from '../../utils/status/enrollmentRequest';
+import { getOutcomeText, getPendingReasonText } from '../../utils/status/enrollmentOutcome';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import FlightCtlModal from '../common/FlightCtlModal';
@@ -63,6 +68,7 @@ type EnrollmentRequestReviewProps = {
 const enrollmentRequestReviewPermissions = [
   { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.POST },
   { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.GET },
+  { kind: RESOURCE.DEVICE, verb: VERB.GET },
 ];
 
 const getDecisionAlertVariant = (approvalStatus: EnrollmentRequestStatusType): 'success' | 'danger' | 'warning' => {
@@ -90,7 +96,7 @@ const EnrollmentRequestReview = ({
   const enrollmentRequestId = enrollmentRequestIdProp || enrollmentRequestIdParam || '';
 
   const { checkPermissions } = usePermissionsContext();
-  const [canApprove, canGetPolicy] = checkPermissions(enrollmentRequestReviewPermissions);
+  const [canApprove, canGetPolicy, canGetDevice] = checkPermissions(enrollmentRequestReviewPermissions);
 
   const [er, loading, error] = useFetchPeriodically<EnrollmentRequest>({
     endpoint: enrollmentRequestId ? `enrollmentrequests/${enrollmentRequestId}` : '',
@@ -110,7 +116,8 @@ const EnrollmentRequestReview = ({
 
   const approvalStatus = er ? getApprovalStatus(er) : EnrollmentRequestStatusType.Unknown;
   const isPending = approvalStatus === EnrollmentRequestStatusType.Pending;
-  const decisionText = er ? getEnrollmentDecisionText(er) : '';
+  const isApproved = approvalStatus === EnrollmentRequestStatusType.Approved;
+  const decisionText = er ? getEnrollmentDecisionText(er) || getPendingReasonText(t, er) || '' : '';
   const alias = er?.spec.labels?.alias;
   const deviceId = er?.metadata.name || enrollmentRequestId;
   const labels = er?.spec.labels;
@@ -288,9 +295,23 @@ const EnrollmentRequestReview = ({
                             </DescriptionListDescription>
                           </DescriptionListGroup>
                           <DescriptionListGroup>
+                            <DescriptionListTerm>{t('Outcome')}</DescriptionListTerm>
+                            <DescriptionListDescription data-testid="enrollment-request-outcome">
+                              {getOutcomeText(t, er)}
+                            </DescriptionListDescription>
+                          </DescriptionListGroup>
+                          <DescriptionListGroup>
                             <DescriptionListTerm>{t('Certificate')}</DescriptionListTerm>
                             <DescriptionListDescription>
                               {er.status?.enrollmentCertificateName || ''}
+                              {er.status?.enrollmentCertificateName && (
+                                <>
+                                  {' '}
+                                  <Label isCompact color="green" data-testid="provenance-certificate-derived">
+                                    {t('Certificate-derived')}
+                                  </Label>
+                                </>
+                              )}
                             </DescriptionListDescription>
                           </DescriptionListGroup>
                           {er.status?.enrollmentPolicyName && (
@@ -312,6 +333,18 @@ const EnrollmentRequestReview = ({
                               </DescriptionListDescription>
                             </DescriptionListGroup>
                           )}
+                          {isApproved && (
+                            <DescriptionListGroup>
+                              <DescriptionListTerm>{t('Device')}</DescriptionListTerm>
+                              <DescriptionListDescription data-testid="enrollment-request-device">
+                                {canGetDevice ? (
+                                  <Link to={{ route: ROUTE.DEVICE_DETAILS, postfix: deviceId }}>{deviceId}</Link>
+                                ) : (
+                                  deviceId
+                                )}
+                              </DescriptionListDescription>
+                            </DescriptionListGroup>
+                          )}
                           <DescriptionListGroup>
                             <DescriptionListTerm>{t('Submitted')}</DescriptionListTerm>
                             <DescriptionListDescription>
@@ -322,6 +355,12 @@ const EnrollmentRequestReview = ({
                             <DescriptionListTerm>{t('TPM status')}</DescriptionListTerm>
                             <DescriptionListDescription>
                               <EnrollmentRequestTpmStatus er={er} />
+                              {getTpmVerificationStatus(getTpmVerifiedCondition(er)) ===
+                                EnrollmentRequestTpmVerificationStatus.Verified && (
+                                <Label isCompact color="green" data-testid="provenance-server-verified-tpm">
+                                  {t('Verified by server')}
+                                </Label>
+                              )}
                             </DescriptionListDescription>
                           </DescriptionListGroup>
                         </DescriptionList>
@@ -330,7 +369,12 @@ const EnrollmentRequestReview = ({
                   </StackItem>
                   <StackItem>
                     <DetailsPageCard>
-                      <CardTitle>{t('Device information')}</CardTitle>
+                      <CardTitle>
+                        {t('Device information')}{' '}
+                        <Label isCompact variant="outline" data-testid="provenance-reported-device-information">
+                          {t('Reported by device')}
+                        </Label>
+                      </CardTitle>
                       <CardBody>
                         <Stack hasGutter>
                           <StackItem>
@@ -352,7 +396,12 @@ const EnrollmentRequestReview = ({
                   {customInfoResult.entries.length > 0 && (
                     <StackItem>
                       <DetailsPageCard>
-                        <CardTitle>{t('Custom data')}</CardTitle>
+                        <CardTitle>
+                          {t('Custom data')}{' '}
+                          <Label isCompact variant="outline" data-testid="provenance-reported-custom-data">
+                            {t('Reported by device')}
+                          </Label>
+                        </CardTitle>
                         <CardBody>
                           <DescriptionList columnModifier={{ default: '2Col' }}>
                             {customInfoResult.entries.map((entry) => (

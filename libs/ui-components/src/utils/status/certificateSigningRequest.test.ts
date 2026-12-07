@@ -177,10 +177,11 @@ describe('getCertificateDisplayStatus', () => {
     ).toBe(CertificateSigningRequestDisplayStatus.Active);
   });
 
-  it('returns Active for approved certificates issued before issuedAt was recorded', () => {
+  it('returns Unknown for approved certificates issued before issuedAt was recorded', () => {
+    // The validity cannot be established, so it must not be reported as Active
     const csr = buildCsr({ approved: true });
     csr.status = { ...csr.status, certificate: 'LS0tLS1CRUdJTg==', conditions: csr.status?.conditions || [] };
-    expect(getCertificateDisplayStatus(csr, now)).toBe(CertificateSigningRequestDisplayStatus.Active);
+    expect(getCertificateDisplayStatus(csr, now)).toBe(CertificateSigningRequestDisplayStatus.Unknown);
   });
 
   it('returns Unknown for approved requests whose certificate is not issued yet', () => {

@@ -8,6 +8,14 @@ export type FetchListPage<T> = (continueToken: string) => Promise<ListPage<T>>;
 // Safety net against endless loops if the server keeps returning continue tokens.
 const DEFAULT_MAX_FETCHES = 20;
 
+/** Thrown when a list is longer than the pages we are willing to fetch. Callers translate it for the user. */
+export class ListLimitExceededError extends Error {
+  constructor(public readonly maxFetches: number) {
+    super(`The list has more than ${maxFetches} pages, it could not be fully loaded`);
+    this.name = 'ListLimitExceededError';
+  }
+}
+
 /**
  * Follows `metadata.continue` until the list is exhausted and returns all the items.
  * Throws if the list is still not exhausted after `maxFetches`, so callers never mistake a
@@ -27,7 +35,7 @@ export const fetchAllListItems = async <T>(
     fetches++;
   } while (token && fetches < maxFetches);
   if (token) {
-    throw new Error(`The list has more than ${maxFetches} pages, it could not be fully loaded`);
+    throw new ListLimitExceededError(maxFetches);
   }
   return items;
 };

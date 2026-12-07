@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type FetchListPage, fetchAllListItems, fetchFilledPage } from './listPaging';
+import { type FetchListPage, ListLimitExceededError, fetchAllListItems, fetchFilledPage } from './listPaging';
 
 const buildFetcher = (pages: Array<{ items: number[]; next?: string }>): FetchListPage<number> =>
   vi.fn((token: string) => {
@@ -17,7 +17,9 @@ describe('fetchAllListItems', () => {
 
   it('throws instead of returning a partial list after maxFetches', async () => {
     const fetchPage = vi.fn(() => Promise.resolve({ items: [1], metadata: { continue: '1' } }));
-    await expect(fetchAllListItems(fetchPage, 3)).rejects.toThrow('more than 3 pages');
+    const error = await fetchAllListItems(fetchPage, 3).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(ListLimitExceededError);
+    expect(error).toMatchObject({ maxFetches: 3, message: expect.stringContaining('more than 3 pages') as string });
     expect(fetchPage).toHaveBeenCalledTimes(3);
   });
 
