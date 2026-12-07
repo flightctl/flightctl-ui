@@ -1,0 +1,4 @@
+/* Keep units such as "approvals" or "days" on one line next to the input */
+.fc-number-input .pf-v6-c-number-input__unit {
+  white-space: nowrap;
+}

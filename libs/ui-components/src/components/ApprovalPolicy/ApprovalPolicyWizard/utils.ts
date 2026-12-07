@@ -13,6 +13,10 @@ export type ApprovalPolicyFormValues = {
   matchExpression: string;
   deviceLabels: FlightCtlLabel[];
   allowedIncomingLabels: string[];
+  /** Empty means unlimited; 0 blocks all automatic approvals. */
+  approvalLimit: number | '';
+  /** Empty means no window. */
+  autoApprovalWindowDays: number | '';
 };
 
 export const getInitialValues = (policy?: EnrollmentApprovalPolicy): ApprovalPolicyFormValues => ({
@@ -24,7 +28,12 @@ export const getInitialValues = (policy?: EnrollmentApprovalPolicy): ApprovalPol
   matchExpression: policy?.spec.matchExpression || '',
   deviceLabels: fromAPILabel(policy?.spec.deviceLabels || {}),
   allowedIncomingLabels: policy?.spec.allowedIncomingLabels || [],
+  approvalLimit: policy?.spec.approvalLimit ?? '',
+  autoApprovalWindowDays: policy?.spec.autoApprovalWindowDays ?? '',
 });
+
+// An empty field is sent as "not set" (unlimited / no window), never as 0.
+const toOptionalNumber = (value: number | ''): number | undefined => (value === '' ? undefined : Number(value));
 
 export const getPolicyResource = (values: ApprovalPolicyFormValues): EnrollmentApprovalPolicy => ({
   apiVersion: ApiVersion.ApiVersionV1beta1,
@@ -37,6 +46,8 @@ export const getPolicyResource = (values: ApprovalPolicyFormValues): EnrollmentA
     matchExpression: values.matchExpression.trim(),
     deviceLabels: toAPILabel(values.deviceLabels),
     allowedIncomingLabels: values.allowedIncomingLabels,
+    approvalLimit: toOptionalNumber(values.approvalLimit),
+    autoApprovalWindowDays: toOptionalNumber(values.autoApprovalWindowDays),
   },
 });
 
@@ -49,9 +60,28 @@ const getResourceVersionTest = (policy: EnrollmentApprovalPolicy): PatchRequest 
     ? [{ op: 'test', path: '/metadata/resourceVersion', value: policy.metadata.resourceVersion }]
     : [];
 
+/** Sets, changes or clears (unlimited / no window) an optional numeric spec field. */
+const appendOptionalNumberPatch = (
+  patches: PatchRequest,
+  path: string,
+  original: number | null | undefined,
+  value: number | '',
+) => {
+  const newValue = toOptionalNumber(value);
+  if (newValue === (original ?? undefined)) {
+    return;
+  }
+  if (newValue === undefined) {
+    patches.push({ op: 'remove', path });
+  } else {
+    // "add" also replaces an existing member, and works when the field is absent
+    patches.push({ op: 'add', path, value: newValue });
+  }
+};
+
 /**
  * JSON patch for an existing policy. `certificateName` is immutable, and the status and the
- * server-owned count are never sent. Quota and window fields are not handled here.
+ * server-owned count are never sent.
  */
 export const getPolicyPatches = (policy: EnrollmentApprovalPolicy, values: ApprovalPolicyFormValues): PatchRequest => {
   const patches: PatchRequest = [];
@@ -79,6 +109,13 @@ export const getPolicyPatches = (policy: EnrollmentApprovalPolicy, values: Appro
       value: values.allowedIncomingLabels,
     });
   }
+  appendOptionalNumberPatch(patches, '/spec/approvalLimit', spec.approvalLimit, values.approvalLimit);
+  appendOptionalNumberPatch(
+    patches,
+    '/spec/autoApprovalWindowDays',
+    spec.autoApprovalWindowDays,
+    values.autoApprovalWindowDays,
+  );
   return patches.length > 0 ? [...getResourceVersionTest(policy), ...patches] : patches;
 };
 

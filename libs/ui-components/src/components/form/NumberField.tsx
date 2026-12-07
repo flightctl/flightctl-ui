@@ -3,16 +3,24 @@ import { useField } from 'formik';
 import { FormGroup, NumberInput, type NumberInputProps as PFNumberInputProps } from '@patternfly/react-core';
 import ErrorHelperText, { DefaultHelperText } from './FieldHelperText';
 
+import './NumberField.css';
+
 export interface NumberFieldProps extends Omit<PFNumberInputProps, 'onChange'> {
   name: string;
   isRequired?: boolean;
   helperText?: React.ReactNode;
+  /** Field-level validation, for rules that depend on data outside the form values. */
+  validate?: (value: number | '') => string | undefined;
 }
 
 const NumberField = React.forwardRef(
-  ({ helperText, min = 0, max, isRequired, ...props }: NumberFieldProps, ref: React.Ref<HTMLInputElement>) => {
+  (
+    { helperText, min = 0, max, isRequired, validate, ...props }: NumberFieldProps,
+    ref: React.Ref<HTMLInputElement>,
+  ) => {
     const [field, meta, { setValue, setTouched }] = useField<number | ''>({
       name: props.name,
+      validate,
     });
 
     const doChange = (value: number) => {
@@ -23,12 +31,15 @@ const NumberField = React.forwardRef(
       }
     };
 
+    // An empty field starts at the minimum. Zero is a real value, so it must be stepped like any other number.
+    const isEmpty = field.value === '' || field.value === undefined || field.value === null;
+
     const onPlus: PFNumberInputProps['onPlus'] = () => {
-      doChange(field.value ? field.value + 1 : min);
+      doChange(isEmpty ? min : Number(field.value) + 1);
     };
 
     const onMinus: PFNumberInputProps['onMinus'] = () => {
-      doChange(field.value ? field.value - 1 : min);
+      doChange(isEmpty ? min : Number(field.value) - 1);
     };
 
     const handleChange: PFNumberInputProps['onChange'] = (event: React.FormEvent<HTMLInputElement>) => {

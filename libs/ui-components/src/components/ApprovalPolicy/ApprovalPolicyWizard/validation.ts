@@ -1,6 +1,7 @@
 import * as Yup from 'yup';
 import { type TFunction } from 'i18next';
 
+import { MAX_APPROVAL_WINDOW_DAYS, MIN_APPROVAL_WINDOW_DAYS } from '../../../utils/status/enrollmentApprovalPolicy';
 import {
   getInvalidKubernetesLabels,
   validGroupLabelKeysSchema,
@@ -24,4 +25,16 @@ export const getValidationSchema = (t: TFunction) =>
       }
       return true;
     }),
+    approvalLimit: Yup.number()
+      .transform((value: number, original: unknown) => (original === '' ? undefined : value))
+      .integer(t('The approval limit must be a whole number'))
+      .min(0, t('The approval limit cannot be negative')),
+    autoApprovalWindowDays: Yup.number()
+      .transform((value: number, original: unknown) => (original === '' ? undefined : value))
+      .integer(t('The window must be a whole number of days'))
+      .min(MIN_APPROVAL_WINDOW_DAYS, t('The window must be at least {{min}} day', { min: MIN_APPROVAL_WINDOW_DAYS }))
+      .max(
+        MAX_APPROVAL_WINDOW_DAYS,
+        t('The window cannot be longer than {{max}} days', { max: MAX_APPROVAL_WINDOW_DAYS }),
+      ),
   });

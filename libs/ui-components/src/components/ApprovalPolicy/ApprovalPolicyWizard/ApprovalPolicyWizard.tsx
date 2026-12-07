@@ -13,7 +13,7 @@ import {
 } from '@patternfly/react-core';
 import { Formik, type FormikErrors } from 'formik';
 
-import { type EnrollmentApprovalPolicy } from '@flightctl/types';
+import { type CertificateSigningRequest, type EnrollmentApprovalPolicy } from '@flightctl/types';
 
 import { useAppContext } from '../../../hooks/useAppContext';
 import { useFetch } from '../../../hooks/useFetch';
@@ -21,6 +21,12 @@ import { Link, ROUTE, useNavigate } from '../../../hooks/useNavigate';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../../types/rbac';
 import { getErrorMessage } from '../../../utils/error';
+import {
+  CertificateSigningRequestDisplayStatus,
+  getCertificateStatusItems,
+  getCertificateStatusKey,
+  getMaxApprovalWindowDays,
+} from '../../../utils/status/certificateSigningRequest';
 import { isWizardStepDisabled } from '../../../utils/wizards';
 import ErrorBoundary from '../../common/ErrorBoundary';
 import LeaveFormConfirmation from '../../common/LeaveFormConfirmation';
@@ -29,13 +35,14 @@ import { usePermissionsContext } from '../../common/PermissionsContext';
 import ResourceLink from '../../common/ResourceLink';
 import ApprovalPolicyWizardFooter from './ApprovalPolicyWizardFooter';
 import GeneralStep, { generalStepId, isGeneralStepValid } from './steps/GeneralStep';
+import LimitsStep, { isLimitsStepValid, limitsStepId } from './steps/LimitsStep';
 import MatchingStep, { isMatchingStepValid, matchingStepId } from './steps/MatchingStep';
 import ReviewStep, { reviewStepId } from './steps/ReviewStep';
 import { useEditApprovalPolicy } from './useEditApprovalPolicy';
 import { type ApprovalPolicyFormValues, getInitialValues, getPolicyPatches, getPolicyResource } from './utils';
 import { getValidationSchema } from './validation';
 
-const orderedIds = [generalStepId, matchingStepId, reviewStepId];
+const orderedIds = [generalStepId, matchingStepId, limitsStepId, reviewStepId];
 
 const getValidStepIds = (formikErrors: FormikErrors<ApprovalPolicyFormValues>): string[] => {
   const validStepIds: string[] = [];
@@ -44,6 +51,9 @@ const getValidStepIds = (formikErrors: FormikErrors<ApprovalPolicyFormValues>): 
   }
   if (isMatchingStepValid(formikErrors)) {
     validStepIds.push(matchingStepId);
+  }
+  if (isLimitsStepValid(formikErrors)) {
+    validStepIds.push(limitsStepId);
   }
   // Review step is always valid. We disable it if some of the previous steps are invalid
   if (validStepIds.length === orderedIds.length - 1) {
@@ -54,7 +64,7 @@ const getValidStepIds = (formikErrors: FormikErrors<ApprovalPolicyFormValues>): 
 
 const ApprovalPolicyWizard = () => {
   const { t } = useTranslation();
-  const { post, patch } = useFetch();
+  const { get, post, patch } = useFetch();
   const navigate = useNavigate();
   const [error, setError] = React.useState<unknown>();
   const [currentStep, setCurrentStep] = React.useState<WizardStepType>();
@@ -85,6 +95,35 @@ const ApprovalPolicyWizard = () => {
         onSubmit={async (values) => {
           setError(undefined);
           try {
+            if (values.enabled) {
+              // The certificate may have expired or been revoked since it was selected
+              const certificate = await get<CertificateSigningRequest>(
+                `certificatesigningrequests/${values.certificateName}`,
+              );
+              const maxWindowDays = getMaxApprovalWindowDays(certificate);
+              if (
+                values.autoApprovalWindowDays !== '' &&
+                maxWindowDays !== undefined &&
+                Number(values.autoApprovalWindowDays) > maxWindowDays
+              ) {
+                throw new Error(
+                  t(
+                    'The auto-approval window goes past the expiry of the certificate {{name}} (maximum {{max}}). Shorten the window or pick another certificate.',
+                    { name: values.certificateName, max: maxWindowDays },
+                  ),
+                );
+              }
+              const status = getCertificateStatusKey(certificate);
+              if (status !== CertificateSigningRequestDisplayStatus.Active) {
+                const statusLabel = getCertificateStatusItems(t).find((item) => item.id === status)?.label || status;
+                throw new Error(
+                  t(
+                    'The certificate {{name}} is {{status}}, so an enabled policy cannot use it. Disable the policy or pick another certificate.',
+                    { name: values.certificateName, status: statusLabel.toLowerCase() },
+                  ),
+                );
+              }
+            }
             if (isEdit) {
               const patches = getPolicyPatches(policy as EnrollmentApprovalPolicy, values);
               if (patches.length > 0) {
@@ -125,6 +164,15 @@ const ApprovalPolicyWizard = () => {
                   isDisabled={isWizardStepDisabled(matchingStepId, orderedIds, validStepIds)}
                 >
                   {currentStep?.id === matchingStepId && <MatchingStep />}
+                </WizardStep>
+                <WizardStep
+                  name={t('Limits and window')}
+                  id={limitsStepId}
+                  isDisabled={isWizardStepDisabled(limitsStepId, orderedIds, validStepIds)}
+                >
+                  {currentStep?.id === limitsStepId && (
+                    <LimitsStep enrollmentCount={policy ? policy.status?.enrollmentCount ?? 0 : undefined} />
+                  )}
                 </WizardStep>
                 <WizardStep
                   name={isEdit ? t('Review and save') : t('Review and create')}

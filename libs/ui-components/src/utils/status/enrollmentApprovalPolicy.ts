@@ -4,6 +4,24 @@ export type ApprovalLimitWarning = { kind: 'reached' } | { kind: 'remaining'; re
 
 const APPROVAL_LIMIT_WARNING_RATIO = 0.9;
 
+/** Supported range of `autoApprovalWindowDays`, as validated by the API. */
+export const MIN_APPROVAL_WINDOW_DAYS = 1;
+export const MAX_APPROVAL_WINDOW_DAYS = 106751;
+
+/**
+ * Approvals left before the limit is reached: `max(0, approvalLimit - enrollmentCount)`.
+ * Returns undefined when there is no limit (unlimited). Display-only: the server owns the count.
+ */
+export const getApprovalsAvailable = (
+  enrollmentCount: number,
+  approvalLimit: number | null | undefined,
+): number | undefined => {
+  if (approvalLimit == null) {
+    return undefined;
+  }
+  return Math.max(0, approvalLimit - enrollmentCount);
+};
+
 export const getApprovalLimitWarning = (
   enrollmentCount: number,
   approvalLimit: number | null | undefined,
