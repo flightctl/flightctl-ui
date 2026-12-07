@@ -4,6 +4,7 @@ import {
   getApprovalLimitText,
   getApprovalLimitWarning,
   getApprovalLimitWarningLabel,
+  getApprovalsAvailable,
 } from './enrollmentApprovalPolicy';
 
 const t = ((key: string, options?: Record<string, unknown>) => {
@@ -58,5 +59,24 @@ describe('getApprovalLimitWarningLabel', () => {
     expect(getApprovalLimitWarningLabel(t, { kind: 'reached' })).toBe('Limit reached');
     expect(getApprovalLimitWarningLabel(t, { kind: 'remaining', remaining: 2 })).toBe('2 remaining');
     expect(getApprovalLimitWarningLabel(t, undefined)).toBeUndefined();
+  });
+});
+
+describe('getApprovalsAvailable', () => {
+  it('is undefined (unlimited) when there is no limit', () => {
+    expect(getApprovalsAvailable(38, null)).toBeUndefined();
+    expect(getApprovalsAvailable(0, undefined)).toBeUndefined();
+  });
+
+  it('is limit minus count', () => {
+    expect(getApprovalsAvailable(3, 10)).toBe(7);
+  });
+
+  it('never goes below zero', () => {
+    expect(getApprovalsAvailable(12, 10)).toBe(0);
+  });
+
+  it('is zero for a limit of zero, which blocks approvals', () => {
+    expect(getApprovalsAvailable(0, 0)).toBe(0);
   });
 });

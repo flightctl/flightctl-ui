@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type TFunction } from 'i18next';
 
-import { ApiVersion, type EnrollmentApprovalPolicy } from '@flightctl/types';
+import { ApiVersion, type CertificateSigningRequest, type EnrollmentApprovalPolicy } from '@flightctl/types';
 
 import {
   getInitialValues,
@@ -10,6 +10,7 @@ import {
   getSetEnabledPatch,
   getValidationSchema,
   isValidLabelKey,
+  isWindowWithoutIssuanceTime,
 } from './utils';
 
 const t = ((key: string, opts?: Record<string, unknown>) =>
@@ -39,6 +40,8 @@ describe('approval policy wizard utils', () => {
       matchExpression: '',
       deviceLabels: [],
       allowedIncomingLabels: [],
+      approvalLimit: '',
+      autoApprovalWindowDays: '',
     });
   });
 
@@ -50,11 +53,67 @@ describe('approval policy wizard utils', () => {
     expect(resource.metadata).toEqual({ name: 'edge-sites' });
   });
 
-  it('does not send status or quota fields on create', () => {
-    const resource = getPolicyResource(getInitialValues(policy));
-    expect(resource.status).toBeUndefined();
-    expect(resource.spec.approvalLimit).toBeUndefined();
-    expect(resource.spec.autoApprovalWindowDays).toBeUndefined();
+  it('does not send the status on create', () => {
+    expect(getPolicyResource(getInitialValues(policy)).status).toBeUndefined();
+  });
+
+  describe('approval limit and window', () => {
+    it('omits both fields when empty (unlimited, no window)', () => {
+      const { spec } = getPolicyResource(getInitialValues(policy));
+      expect(spec).not.toHaveProperty('approvalLimit', 0);
+      expect(spec.approvalLimit).toBeUndefined();
+      expect(spec.autoApprovalWindowDays).toBeUndefined();
+    });
+
+    it('keeps a limit of zero, which blocks approvals', () => {
+      const values = { ...getInitialValues(policy), approvalLimit: 0 as const };
+      expect(getPolicyResource(values).spec.approvalLimit).toBe(0);
+    });
+
+    it('sends finite values on create', () => {
+      const values = { ...getInitialValues(policy), approvalLimit: 25 as const, autoApprovalWindowDays: 14 as const };
+      const { spec } = getPolicyResource(values);
+      expect(spec.approvalLimit).toBe(25);
+      expect(spec.autoApprovalWindowDays).toBe(14);
+    });
+
+    it('loads existing values, including zero', () => {
+      const withQuota = { ...policy, spec: { ...policy.spec, approvalLimit: 0, autoApprovalWindowDays: 7 } };
+      const values = getInitialValues(withQuota);
+      expect(values.approvalLimit).toBe(0);
+      expect(values.autoApprovalWindowDays).toBe(7);
+    });
+
+    it('patches a changed limit and a new window', () => {
+      const values = { ...getInitialValues(policy), approvalLimit: 5 as const, autoApprovalWindowDays: 30 as const };
+      expect(getPolicyPatches(policy, values)).toEqual([
+        { op: 'test', path: '/metadata/resourceVersion', value: '7' },
+        { op: 'add', path: '/spec/approvalLimit', value: 5 },
+        { op: 'add', path: '/spec/autoApprovalWindowDays', value: 30 },
+      ]);
+    });
+
+    it('removes the fields when they are cleared', () => {
+      const withQuota = { ...policy, spec: { ...policy.spec, approvalLimit: 5, autoApprovalWindowDays: 30 } };
+      expect(getPolicyPatches(withQuota, getInitialValues(policy))).toEqual([
+        { op: 'test', path: '/metadata/resourceVersion', value: '7' },
+        { op: 'remove', path: '/spec/approvalLimit' },
+        { op: 'remove', path: '/spec/autoApprovalWindowDays' },
+      ]);
+    });
+
+    it('treats a null limit from the API as unchanged when still empty', () => {
+      const nullLimit = { ...policy, spec: { ...policy.spec, approvalLimit: null } };
+      expect(getPolicyPatches(nullLimit, getInitialValues(nullLimit))).toEqual([]);
+    });
+
+    it('patches a change from unlimited to zero', () => {
+      const values = { ...getInitialValues(policy), approvalLimit: 0 as const };
+      expect(getPolicyPatches(policy, values)).toEqual([
+        { op: 'test', path: '/metadata/resourceVersion', value: '7' },
+        { op: 'add', path: '/spec/approvalLimit', value: 0 },
+      ]);
+    });
   });
 
   it('produces no patches when nothing changed', () => {
@@ -122,14 +181,44 @@ describe('approval policy wizard utils', () => {
     });
 
     it.each([
+      ['unlimited and no window', { approvalLimit: '' as const, autoApprovalWindowDays: '' as const }],
+      ['a limit of zero', { approvalLimit: 0 }],
+      ['the smallest window', { autoApprovalWindowDays: 1 }],
+      ['the largest window', { autoApprovalWindowDays: 106751 }],
+    ])('accepts %s', async (_name, override) => {
+      await expect(schema.isValid({ ...validValues, ...override })).resolves.toBe(true);
+    });
+
+    it.each([
       ['certificateName', { certificateName: '' }],
       ['a reserved name', { name: 'create' }],
       ['matchExpression', { matchExpression: '   ' }],
       ['name', { name: 'Not Valid!' }],
       ['allowedIncomingLabels', { allowedIncomingLabels: ['ok', 'bad key'] }],
       ['allowedIncomingLabels', { allowedIncomingLabels: ['dup', 'dup'] }],
+      ['approvalLimit', { approvalLimit: -1 }],
+      ['approvalLimit', { approvalLimit: 1.5 }],
+      ['autoApprovalWindowDays', { autoApprovalWindowDays: 0 }],
+      ['autoApprovalWindowDays', { autoApprovalWindowDays: 106752 }],
+      ['autoApprovalWindowDays', { autoApprovalWindowDays: 2.5 }],
     ])('rejects invalid %s', async (_field, override) => {
       await expect(schema.isValid({ ...validValues, ...override })).resolves.toBe(false);
     });
+  });
+});
+
+describe('isWindowWithoutIssuanceTime', () => {
+  const csr = (issuedAt?: string) => ({ status: issuedAt ? { issuedAt } : {} }) as unknown as CertificateSigningRequest;
+
+  it('flags a window on a certificate without an issuance time', () => {
+    expect(isWindowWithoutIssuanceTime({ autoApprovalWindowDays: 30 }, csr())).toBe(true);
+  });
+
+  it('allows a window when the issuance time is known', () => {
+    expect(isWindowWithoutIssuanceTime({ autoApprovalWindowDays: 30 }, csr('2026-01-01T00:00:00Z'))).toBe(false);
+  });
+
+  it('does not matter without a window', () => {
+    expect(isWindowWithoutIssuanceTime({ autoApprovalWindowDays: '' }, csr())).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import { useFormikContext } from 'formik';
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { getErrorMessage } from '../../../../utils/error';
 import { ReviewCard, ReviewLabelSection } from '../../../Device/EditDeviceWizard/ReviewStepSections';
+import CertificateTimeline from '../CertificateTimeline';
 import { type ApprovalPolicyFormValues } from '../utils';
 
 export const reviewStepId = 'review';
@@ -65,6 +66,25 @@ const ReviewStep = ({ error }: { error?: unknown }) => {
             </DescriptionListDescription>
           </DescriptionListGroup>
         </DescriptionList>
+      </ReviewCard>
+      <ReviewCard title={t('Limits')}>
+        <DescriptionList isHorizontal isCompact>
+          <DescriptionListGroup>
+            <DescriptionListTerm>{t('Approval limit')}</DescriptionListTerm>
+            <DescriptionListDescription>
+              {values.approvalLimit === '' ? t('Unlimited') : values.approvalLimit}
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+          <DescriptionListGroup>
+            <DescriptionListTerm>{t('Auto-approval window')}</DescriptionListTerm>
+            <DescriptionListDescription>
+              {values.autoApprovalWindowDays === ''
+                ? t('No window')
+                : t('{{count}} days after certificate issuance', { count: values.autoApprovalWindowDays })}
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+        </DescriptionList>
+        <CertificateTimeline certificateName={values.certificateName} windowDays={values.autoApprovalWindowDays} />
       </ReviewCard>
       {error ? (
         <StackItem>

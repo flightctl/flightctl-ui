@@ -30,10 +30,12 @@ import { useTranslation } from '../../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../../types/rbac';
 import { getDateDisplay } from '../../../utils/dates';
 import { getErrorMessage } from '../../../utils/error';
+import { getApprovalsAvailable } from '../../../utils/status/enrollmentApprovalPolicy';
 import { formatDayCount } from '../../../utils/time';
 import { usePermissionsContext } from '../../common/PermissionsContext';
 import ApprovalLimitDisplay from '../ApprovalLimitDisplay';
 import ApprovalPolicyStatusLabel from '../ApprovalPolicyStatusLabel';
+import CertificateTimeline from '../ApprovalPolicyWizard/CertificateTimeline';
 import { useApprovalPolicyActions } from '../useApprovalPolicyActions';
 
 const getAutoApprovalWindowText = (
@@ -168,6 +170,19 @@ const ApprovalPolicyDetails = () => {
                       </DescriptionListDescription>
                     </DescriptionListGroup>
                     <DescriptionListGroup>
+                      <DescriptionListTerm>{t('Enrollment count')}</DescriptionListTerm>
+                      <DescriptionListDescription data-testid="approval-policy-enrollment-count">
+                        {policy.status?.enrollmentCount ?? 0}
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>{t('Approvals available')}</DescriptionListTerm>
+                      <DescriptionListDescription data-testid="approval-policy-approvals-available">
+                        {getApprovalsAvailable(policy.status?.enrollmentCount ?? 0, policy.spec.approvalLimit) ??
+                          t('Unlimited')}
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
                       <DescriptionListTerm>{t('Auto-approval window')}</DescriptionListTerm>
                       <DescriptionListDescription>
                         {getAutoApprovalWindowText(t, policy.spec.autoApprovalWindowDays)}
@@ -199,6 +214,19 @@ const ApprovalPolicyDetails = () => {
                       <DescriptionListTerm>{t('Created')}</DescriptionListTerm>
                       <DescriptionListDescription>
                         {getDateDisplay(policy.metadata.creationTimestamp || '')}
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                  </DescriptionList>
+                </StackItem>
+                <StackItem>
+                  <DescriptionList>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>{t('Certificate validity')}</DescriptionListTerm>
+                      <DescriptionListDescription>
+                        <CertificateTimeline
+                          certificateName={policy.spec.certificateName}
+                          windowDays={policy.spec.autoApprovalWindowDays}
+                        />
                       </DescriptionListDescription>
                     </DescriptionListGroup>
                   </DescriptionList>

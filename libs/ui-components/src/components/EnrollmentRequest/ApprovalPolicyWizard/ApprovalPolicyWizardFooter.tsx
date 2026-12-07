@@ -4,6 +4,7 @@ import { type FormikErrors } from 'formik';
 import { useTranslation } from '../../../hooks/useTranslation';
 import FlightCtlWizardFooter from '../../common/FlightCtlWizardFooter';
 import { generalStepId, isGeneralStepValid } from './steps/GeneralStep';
+import { isLimitsStepValid, limitsStepId } from './steps/LimitsStep';
 import { isMatchingStepValid, matchingStepId } from './steps/MatchingStep';
 import { reviewStepId } from './steps/ReviewStep';
 import { type ApprovalPolicyFormValues } from './utils';
@@ -14,6 +15,9 @@ const validateStep = (activeStepId: string, errors: FormikErrors<ApprovalPolicyF
   }
   if (activeStepId === matchingStepId) {
     return isMatchingStepValid(errors);
+  }
+  if (activeStepId === limitsStepId) {
+    return isLimitsStepValid(errors);
   }
   return true;
 };

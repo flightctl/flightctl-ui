@@ -14,6 +14,7 @@ import {
   getCertificateRemainingDays,
   getCertificateStatusItems,
   getDerivedExpiry,
+  getIssuanceWindowEnd,
   isCertificateExpiresSoon,
   isEnrollmentCertificate,
 } from './certificateSigningRequest';
@@ -239,5 +240,31 @@ describe('getCertificateStatusItems', () => {
     const items = getCertificateStatusItems(t);
     expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Active)?.label).toBe('Active');
     expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Expired)?.level).toBe('warning');
+  });
+});
+
+describe('getIssuanceWindowEnd', () => {
+  const csr = (issuedAt?: string) =>
+    ({
+      apiVersion: ApiVersion.ApiVersionV1beta1,
+      kind: 'CertificateSigningRequest',
+      metadata: { name: 'cert' },
+      spec: { request: '', signerName: 'flightctl.io/enrollment', expirationSeconds: 86400 * 365 },
+      status: issuedAt ? { issuedAt } : undefined,
+    }) as CertificateSigningRequest;
+
+  it('adds the window days to the issuance time', () => {
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), 30)?.toISOString()).toBe('2026-01-31T00:00:00.000Z');
+  });
+
+  it('is independent from the certificate expiry', () => {
+    const expiry = getDerivedExpiry(csr('2026-01-01T00:00:00Z'));
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), 30)?.getTime()).not.toBe(expiry?.getTime());
+  });
+
+  it('is undefined without a window or an issuance time', () => {
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), null)).toBeUndefined();
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), undefined)).toBeUndefined();
+    expect(getIssuanceWindowEnd(csr(), 30)).toBeUndefined();
   });
 });

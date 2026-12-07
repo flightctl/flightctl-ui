@@ -45,6 +45,24 @@ export const getDerivedExpiry = (csr: CertificateSigningRequest): Date | undefin
   return new Date(issuedMs + expirationSeconds * 1000);
 };
 
+/** End of the policy's auto-approval window: issuance time plus the window days. */
+export const getIssuanceWindowEnd = (
+  csr: CertificateSigningRequest,
+  windowDays: number | null | undefined,
+): Date | undefined => {
+  const issuedAt = csr.status?.issuedAt;
+  if (!issuedAt || windowDays == null) {
+    return undefined;
+  }
+  const issued = new Date(issuedAt);
+  if (Number.isNaN(issued.getTime())) {
+    return undefined;
+  }
+  const end = new Date(issued.getTime());
+  end.setUTCDate(end.getUTCDate() + windowDays);
+  return end;
+};
+
 export const getCertificateRemainingDays = (expiry: Date | undefined, now: Date = new Date()): number | undefined => {
   if (!expiry) {
     return undefined;
