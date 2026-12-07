@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { Content, Stack, StackItem } from '@patternfly/react-core';
 
+import { useAppContext } from '../../hooks/useAppContext';
+import { ROUTE } from '../../hooks/useNavigate';
 import { useTranslation } from '../../hooks/useTranslation';
-import { RESOURCE, VERB } from '../../types/rbac';
 import PageWithPermissions from '../common/PageWithPermissions';
-import { usePermissionsContext } from '../common/PermissionsContext';
 import DeviceOnboardingLayout from './DeviceOnboardingLayout';
 import EnrollmentRequestList from './EnrollmentRequestList';
+import { useDeviceOnboardingAccess } from './useDeviceOnboardingAccess';
 
 const EnrollmentRequestsPage = () => {
   const { t } = useTranslation();
@@ -26,10 +27,21 @@ const EnrollmentRequestsPage = () => {
 };
 
 const EnrollmentRequestsPageWithPermissions = () => {
-  const { checkPermissions, loading } = usePermissionsContext();
-  const [allowed] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.LIST }]);
+  const {
+    router: { Navigate, appRoutes },
+  } = useAppContext();
+  const { loading, canListRequests, canAccessOnboarding, firstAllowedRoute } = useDeviceOnboardingAccess();
+
+  if (!loading && !canListRequests && canAccessOnboarding && firstAllowedRoute) {
+    return <Navigate to={firstAllowedRoute} replace />;
+  }
+
+  if (!loading && !canAccessOnboarding) {
+    return <Navigate to={appRoutes[ROUTE.DEVICES]} replace />;
+  }
+
   return (
-    <PageWithPermissions allowed={allowed} loading={loading}>
+    <PageWithPermissions allowed={canListRequests} loading={loading}>
       <EnrollmentRequestsPage />
     </PageWithPermissions>
   );
