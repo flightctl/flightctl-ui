@@ -23,6 +23,8 @@ export enum RESOURCE {
   RESOURCE_SYNC = 'resourcesyncs',
   ENROLLMENT_REQUEST = 'enrollmentrequests',
   ENROLLMENT_REQUEST_APPROVAL = 'enrollmentrequests/approval',
+  ENROLLMENT_APPROVAL_POLICY = 'enrollmentapprovalpolicies',
+  CERTIFICATE_SIGNING_REQUEST = 'certificatesigningrequests',
   ALERTS = 'alerts',
   AUTH_PROVIDER = 'authproviders',
   IMAGE_BUILD = 'imagebuilds',

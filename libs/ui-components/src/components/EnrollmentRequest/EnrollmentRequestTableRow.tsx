@@ -6,7 +6,7 @@ import { type EnrollmentRequest } from '@flightctl/types';
 import { timeSinceText } from '../../utils/dates';
 import { type ListAction } from '../ListPage/types';
 import { useTranslation } from '../../hooks/useTranslation';
-import { ROUTE, useNavigate } from '../../hooks/useNavigate';
+import { Link, ROUTE, useNavigate } from '../../hooks/useNavigate';
 import ResourceLink from '../common/ResourceLink';
 import { buildAllDropdownActions } from '../common/ActionsDropdownList';
 import EnrollmentRequestStatus from '../Status/EnrollmentRequestStatus';
@@ -15,6 +15,7 @@ import {
   getApprovalStatus,
   getEnrollmentDecisionText,
 } from '../../utils/status/enrollmentRequest';
+import { getPendingReasonText } from '../../utils/status/enrollmentOutcome';
 
 type EnrollmentRequestTableRow = {
   rowIndex: number;
@@ -25,6 +26,7 @@ type EnrollmentRequestTableRow = {
   deleteAction: ListAction;
   canApprove: boolean;
   canDelete: boolean;
+  canGetPolicy?: boolean;
 };
 
 const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
@@ -36,6 +38,7 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
   onApprove,
   canApprove,
   canDelete,
+  canGetPolicy,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -45,7 +48,8 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
   const approvalStatus = getApprovalStatus(er);
   const isPending = approvalStatus === EnrollmentRequestStatusType.Pending;
   const isApproved = approvalStatus === EnrollmentRequestStatusType.Approved;
-  const decisionText = getEnrollmentDecisionText(er);
+  const decisionText = getEnrollmentDecisionText(er) || getPendingReasonText(t, er) || '';
+  const policyName = er.status?.enrollmentPolicyName;
   const showApprove = canApprove && isPending;
 
   const openRequestReview = () => {
@@ -88,6 +92,18 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
         <EnrollmentRequestStatus er={er} />
       </Td>
       <Td dataLabel={t('Decision')}>{decisionText}</Td>
+      <Td dataLabel={t('Certificate')}>{er.status?.enrollmentCertificateName || '-'}</Td>
+      <Td dataLabel={t('Approved by policy')}>
+        {policyName ? (
+          canGetPolicy ? (
+            <Link to={{ route: ROUTE.APPROVAL_POLICY_DETAILS, postfix: policyName }}>{policyName}</Link>
+          ) : (
+            policyName
+          )
+        ) : (
+          '-'
+        )}
+      </Td>
       <Td dataLabel={t('Submitted')}>{timeSinceText(t, er.metadata.creationTimestamp)}</Td>
       <Td dataLabel={t('Review request')}>
         {isPending ? (

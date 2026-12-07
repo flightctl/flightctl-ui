@@ -13,6 +13,14 @@ export type EnrollmentRequestStatus = {
    */
   enrollmentCertificateName?: string;
   /**
+   * The enrollment approval policy that approved this request.
+   */
+  readonly enrollmentPolicyName?: string;
+  /**
+   * The resource version of the enrollment approval policy used for automatic approval.
+   */
+  readonly enrollmentPolicyResourceVersion?: string;
+  /**
    * The PEM-encoded signed certificate.
    */
   certificate?: string;

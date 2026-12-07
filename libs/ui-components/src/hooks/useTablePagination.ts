@@ -11,6 +11,23 @@ export type PaginationDetails<T extends ApiList> = {
   itemCount: number;
 };
 
+/**
+ * Next list of continue tokens after a page was fetched. `tokens[n]` is the token to request page n + 2.
+ * It is a pure function of the previous tokens, so periodic refetches never act on stale state.
+ */
+export const getUpdatedContinueTokens = (tokens: string[], currentPage: number, nextToken: string): string[] => {
+  if (currentPage === 1) {
+    // Always reset the list when at first page
+    return [nextToken];
+  }
+  if (tokens.length < currentPage) {
+    // Visiting current page for the first time
+    return tokens.concat(nextToken);
+  }
+  // Re-visiting current page, token is updated in case the list of items changed
+  return tokens.map((token, index) => (index === currentPage - 1 ? nextToken : token));
+};
+
 export const useTablePagination = <T extends ApiList>(): PaginationDetails<T> => {
   const [currentPage, setCurrentPage] = React.useState<number>(1);
   const [continueTokens, setContinueTokens] = React.useState<string[]>([]);
@@ -24,20 +41,10 @@ export const useTablePagination = <T extends ApiList>(): PaginationDetails<T> =>
       setItemCount(prevItems + (data?.items.length || 0) + (data.metadata.remainingItemCount || 0));
 
       const nextToken = data.metadata?.continue || '';
-      if (currentPage === 1) {
-        // Always reset the list when at first page
-        setContinueTokens([nextToken]);
-      } else if (continueTokens.length < currentPage) {
-        // Visiting current page for the first time
-        setContinueTokens((prevList: string[]) => prevList.concat(nextToken));
-      } else {
-        // Re-visiting current page, token is updated in case the list of items changed
-        setContinueTokens((prevList: string[]) =>
-          prevList.map((token, index) => (index === currentPage - 1 ? nextToken : token)),
-        );
-      }
+      // Functional update: a polling loop keeps calling the callback it started with
+      setContinueTokens((prevList) => getUpdatedContinueTokens(prevList, currentPage, nextToken));
     },
-    [setContinueTokens, continueTokens, setItemCount, currentPage],
+    [setContinueTokens, setItemCount, currentPage],
   );
 
   return { onPageFetched, currentPage, setCurrentPage, nextContinue, itemCount };
