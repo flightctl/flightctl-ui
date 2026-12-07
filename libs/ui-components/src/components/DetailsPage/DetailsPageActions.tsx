@@ -85,7 +85,9 @@ export const useDecommissionAction = ({ onDecommission, disabledReason }: Decomm
     <DecommissionModal onClose={() => setIsDecommissionModalOpen(false)} onDecommission={onDecommission} />
   );
 
-  return { decommissionAction, decommissionModal };
+  const openDecommissionModal = () => setIsDecommissionModalOpen(true);
+
+  return { decommissionAction, decommissionModal, openDecommissionModal };
 };
 
 export const useResumeAction = ({ disabledReason, deviceId, alias, onResumeComplete }: ResumeActionProps) => {

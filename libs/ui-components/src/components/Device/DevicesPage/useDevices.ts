@@ -5,6 +5,7 @@ import {
   type DeviceFeatureFilter,
   type DeviceTextFilterKey,
   FilterSearchParams,
+  getCredentialFieldSelectors,
   isValidCveIdFilterValue,
 } from '../../../utils/status/devices';
 import * as queryUtils from '../../../utils/query';
@@ -69,6 +70,13 @@ export const getDevicesEndpoint = ({
   if (nameOrAlias) {
     queryUtils.addTextContainsCondition(fieldSelectors, 'metadata.nameOrAlias', nameOrAlias);
   }
+
+  fieldSelectors.push(
+    ...getCredentialFieldSelectors(
+      textFilters?.[FilterSearchParams.EnrollmentCertificate],
+      textFilters?.[FilterSearchParams.CredentialFlag],
+    ),
+  );
 
   if (onlyFleetless) {
     fieldSelectors.push('!metadata.owner');

@@ -47,15 +47,24 @@ type DeviceStatusFilterProps = {
   activeStatuses: FilterStatusMap;
   updateStatus: UpdateStatus;
   isFilterUpdating: boolean;
+  /** Only devices flagged because the certificate that onboarded them was revoked. */
+  isFlaggedOnly: boolean;
+  setFlaggedOnly: (flaggedOnly: boolean) => void;
 };
 
-const DeviceStatusFilter = ({ activeStatuses, updateStatus, isFilterUpdating }: DeviceStatusFilterProps) => {
+const DeviceStatusFilter = ({
+  activeStatuses,
+  updateStatus,
+  isFilterUpdating,
+  isFlaggedOnly,
+  setFlaggedOnly,
+}: DeviceStatusFilterProps) => {
   const { t } = useTranslation();
 
   const selectedFilters = Object.values(activeStatuses).reduce((acc, curr) => {
     acc += curr.length;
     return acc;
-  }, 0);
+  }, Number(isFlaggedOnly));
   const stageItems = getUpdateStageFilterItems(t);
 
   return (
@@ -107,6 +116,18 @@ const DeviceStatusFilter = ({ activeStatuses, updateStatus, isFilterUpdating }: 
                 </GridItem>
               );
             })}
+          <GridItem span={12} md={6} lg={4}>
+            <FilterSelectGroup label={t('Onboarding')}>
+              <SelectOption
+                onClick={() => setFlaggedOnly(!isFlaggedOnly)}
+                hasCheckbox
+                value="flagged-revoked-certificate"
+                isSelected={isFlaggedOnly}
+              >
+                <StatusDisplay item={{ label: t('Flagged for revoked certificate'), level: 'warning' }} />
+              </SelectOption>
+            </FilterSelectGroup>
+          </GridItem>
         </Grid>
       </SelectList>
     </FilterSelect>
