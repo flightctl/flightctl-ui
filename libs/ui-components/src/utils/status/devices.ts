@@ -33,6 +33,9 @@ export enum FilterSearchParams {
   Label = 'label',
   NameOrAlias = 'nameOrAlias',
   CveId = 'cveId',
+  // Enrollment credential provenance
+  EnrollmentCertificate = 'credential',
+  CredentialFlag = 'credFlag',
   // Device features
   OsMode = 'osMode',
   GpuPresent = 'gpuPresent',
@@ -196,7 +199,12 @@ export const deviceFeatureFiltersToSearchParams = (filters: DeviceFeatureFilter[
   );
 
 // Filters that require the user to enter some free-text
-export const DEVICE_TEXT_FILTER_KEYS = [FilterSearchParams.NameOrAlias, FilterSearchParams.CveId];
+export const DEVICE_TEXT_FILTER_KEYS = [
+  FilterSearchParams.NameOrAlias,
+  FilterSearchParams.CveId,
+  FilterSearchParams.EnrollmentCertificate,
+  FilterSearchParams.CredentialFlag,
+];
 
 export type DeviceTextFilterKey = (typeof DEVICE_TEXT_FILTER_KEYS)[number];
 export type DeviceFilterTypes = DeviceTextFilterKey | FilterSearchParams.Label;
@@ -312,6 +320,10 @@ export const getDeviceFilterLabel = (t: TFunction, key: DeviceFilterTypes) => {
       return t('Name and alias');
     case FilterSearchParams.CveId:
       return t('CVE ID');
+    case FilterSearchParams.EnrollmentCertificate:
+      return t('Enrollment certificate');
+    case FilterSearchParams.CredentialFlag:
+      return t('Revoked credential flag');
     case FilterSearchParams.Label:
       return t('Labels and fleets');
     default:
@@ -373,3 +385,50 @@ export const getDeviceLifecycleStatusItems = (t: TFunction): StatusItem<DeviceLi
 ];
 
 export const deviceStatusOrder = getDeviceStatusItems((s: string) => s).map((item) => item.id);
+
+/**
+ * State of the revoked enrollment credential flag of a device.
+ * - active: the credential that admitted the device was revoked and nobody has reviewed the flag yet
+ * - dismissed: an administrator reviewed and dismissed the flag. The record is kept for audit,
+ *   and `status.enrollmentCredential.revoked` stays true.
+ */
+export enum CredentialFlagState {
+  Active = 'active',
+  Dismissed = 'dismissed',
+}
+
+export const getCredentialFlagState = (device: Device): CredentialFlagState | undefined => {
+  const credential = device.status?.enrollmentCredential;
+  if (!credential?.revoked) {
+    return undefined;
+  }
+  return credential.override ? CredentialFlagState.Dismissed : CredentialFlagState.Active;
+};
+
+export const isCredentialFlagState = (value: string | undefined): value is CredentialFlagState =>
+  value === CredentialFlagState.Active || value === CredentialFlagState.Dismissed;
+
+/** Enrollment certificate names are DNS subdomains: reject anything that could alter the field selector. */
+export const isValidEnrollmentCertificateFilter = (value: string | undefined): value is string =>
+  !!value && /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/.test(value) && value.length <= 253;
+
+/** Field selectors for the enrollment credential filters. Invalid values are ignored. */
+export const getCredentialFieldSelectors = (certificateName?: string, flag?: string): string[] => {
+  const selectors: string[] = [];
+  if (isValidEnrollmentCertificateFilter(certificateName)) {
+    selectors.push(`enrollmentCertificateName=${certificateName}`);
+  }
+  if (flag === CredentialFlagState.Active) {
+    selectors.push('status.enrollmentCredential.revoked=true');
+  } else if (flag === CredentialFlagState.Dismissed) {
+    selectors.push('status.enrollmentCredential.override');
+  }
+  return selectors;
+};
+
+export const getDeviceFilterValueLabel = (t: TFunction, key: DeviceTextFilterKey, value: string): string => {
+  if (key === FilterSearchParams.CredentialFlag) {
+    return value === CredentialFlagState.Dismissed ? t('Dismissed (audit)') : t('Active flag');
+  }
+  return value;
+};

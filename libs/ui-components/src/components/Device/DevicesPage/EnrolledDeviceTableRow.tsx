@@ -14,6 +14,7 @@ import SystemUpdateStatus from '../../Status/SystemUpdateStatus';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { ROUTE, useNavigate } from '../../../hooks/useNavigate';
 import ResourceLink from '../../common/ResourceLink';
+import DeviceCredentialFlagLabel from '../DeviceCredentialFlagLabel';
 import OsModeIcon from '../../common/OsModeContent';
 import { buildAllDropdownActions } from '../../common/ActionsDropdownList';
 import { type ApiTableColumn } from '../../Table/Table';
@@ -129,7 +130,8 @@ const EnrolledDeviceTableRow = ({
       )}
       {columnIds.includes('name') && (
         <Td dataLabel={t('Name')}>
-          <ResourceLink id={deviceName} data-testid={`device-internal-name-link-${rowIndex}`} />
+          <ResourceLink id={deviceName} data-testid={`device-internal-name-link-${rowIndex}`} />{' '}
+          <DeviceCredentialFlagLabel device={device} />
         </Td>
       )}
       {children}
