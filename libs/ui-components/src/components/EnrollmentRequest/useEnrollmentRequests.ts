@@ -6,6 +6,7 @@ import { type EnrollmentRequest, type EnrollmentRequestList } from '@flightctl/t
 
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
 import { type PaginationDetails, useTablePagination } from '../../hooks/useTablePagination';
+import { isValidEnrollmentCertificateFilter } from '../../utils/status/devices';
 import { type EnrollmentRequestStatus, getEnrollmentApprovalFieldSelector } from '../../utils/status/enrollmentRequest';
 
 import { PAGE_SIZE } from '../../constants';
@@ -13,10 +14,16 @@ import { PAGE_SIZE } from '../../constants';
 type EnrollmentRequestsEndpointArgs = {
   search?: string;
   approvalStatuses?: EnrollmentRequestStatus[];
+  certificateName?: string;
   nextContinue?: string;
 };
 
-const getEnrollmentRequestsEndpoint = ({ search, approvalStatuses, nextContinue }: EnrollmentRequestsEndpointArgs) => {
+const getEnrollmentRequestsEndpoint = ({
+  search,
+  approvalStatuses,
+  certificateName,
+  nextContinue,
+}: EnrollmentRequestsEndpointArgs) => {
   const fieldSelector: string[] = [];
   const approvalSelector = getEnrollmentApprovalFieldSelector(approvalStatuses || []);
   if (approvalSelector) {
@@ -24,6 +31,9 @@ const getEnrollmentRequestsEndpoint = ({ search, approvalStatuses, nextContinue 
   }
   if (search) {
     fieldSelector.push(`metadata.name contains ${search}`);
+  }
+  if (isValidEnrollmentCertificateFilter(certificateName)) {
+    fieldSelector.push(`status.enrollmentCertificateName=${certificateName}`);
   }
 
   const params = new URLSearchParams();
@@ -50,6 +60,7 @@ export const useEnrollmentRequestsEndpoint = (args: EnrollmentRequestsEndpointAr
 export const useEnrollmentRequests = (
   search?: string,
   approvalStatuses: EnrollmentRequestStatus[] = [],
+  certificateName?: string,
 ): [
   EnrollmentRequest[],
   boolean,
@@ -61,17 +72,22 @@ export const useEnrollmentRequests = (
     useTablePagination<EnrollmentRequestList>();
 
   const approvalKey = approvalStatuses.slice().sort().join('|');
-  const previousFilters = React.useRef({ search, approvalKey });
+  const previousFilters = React.useRef({ search, approvalKey, certificateName });
   React.useEffect(() => {
-    if (previousFilters.current.search !== search || previousFilters.current.approvalKey !== approvalKey) {
-      previousFilters.current = { search, approvalKey };
+    if (
+      previousFilters.current.search !== search ||
+      previousFilters.current.approvalKey !== approvalKey ||
+      previousFilters.current.certificateName !== certificateName
+    ) {
+      previousFilters.current = { search, approvalKey, certificateName };
       setCurrentPage(1);
     }
-  }, [search, approvalKey, setCurrentPage]);
+  }, [search, approvalKey, certificateName, setCurrentPage]);
 
   const [erEndpoint, isDebouncing] = useEnrollmentRequestsEndpoint({
     search,
     approvalStatuses,
+    certificateName,
     nextContinue,
   });
 

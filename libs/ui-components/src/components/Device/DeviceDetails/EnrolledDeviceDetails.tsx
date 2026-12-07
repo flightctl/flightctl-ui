@@ -14,6 +14,7 @@ import DeviceStatusCard from './DeviceStatusCard';
 import DeviceSystemdUnits from './DeviceSystemdUnits';
 import DeviceVulnerabilities from './DeviceVulnerabilities';
 import DeviceCustomDataCard from './DeviceCustomDataCard';
+import DeviceEnrollmentCredentialCard from './DeviceEnrollmentCredentialCard';
 
 import './EnrolledDeviceDetails.css';
 
@@ -75,6 +76,11 @@ const EnrolledDeviceDetails = ({
                 {children}
               </DeviceIdentityCard>
             </StackItem>
+            {!!device.status.enrollmentCredential?.revoked && (
+              <StackItem>
+                <DeviceEnrollmentCredentialCard device={device} refetch={refetch} />
+              </StackItem>
+            )}
             <StackItem>
               <DeviceInformationCard device={device} systemInfoResult={systemInfo} />
             </StackItem>

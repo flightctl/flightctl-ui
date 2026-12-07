@@ -18,6 +18,7 @@ import {
   type DeviceTextFilterKey,
   getDeviceFeatureFilterLabel,
   getDeviceFilterLabel,
+  getDeviceFilterValueLabel,
   toggleFeatureFilterValue,
 } from '../../../utils/status/devices';
 import { labelToString } from '../../../utils/labels';
@@ -25,6 +26,7 @@ import DeviceStatusFilter, { getStatusItem } from './DeviceFilterSelect';
 import type { FilterStatusMap, UpdateStatus } from './types';
 import type { FlightCtlLabel } from '../../../types/extraTypes';
 import DeviceTableToolbarFilters from './DeviceToolbarFilters';
+import DeviceCredentialFlagFilter from './DeviceCredentialFlagFilter';
 import DeviceFeatureFilters from './DeviceFeatureFilters';
 
 type DeviceTableToolbarProps = {
@@ -103,6 +105,9 @@ const DeviceTableToolbar: React.FC<React.PropsWithChildren<DeviceTableToolbarPro
                 setSelectedFeatures={setSelectedFeatures}
                 isFilterUpdating={isFilterUpdating}
               />
+            </ToolbarItem>
+            <ToolbarItem>
+              <DeviceCredentialFlagFilter textFilters={textFilters} setTextFilter={setTextFilter} />
             </ToolbarItem>
             <ToolbarItem style={{ alignItems: 'flex-start' }}>
               <DeviceTableToolbarFilters
@@ -210,7 +215,7 @@ const DeviceToolbarChips = ({
               onClick={() => setTextFilter(filterKey, '')}
             >
               <Label variant="outline" onClose={() => setTextFilter(filterKey, '')}>
-                {value}
+                {getDeviceFilterValueLabel(t, filterKey, value || '')}
               </Label>
             </LabelGroup>
           </SplitItem>

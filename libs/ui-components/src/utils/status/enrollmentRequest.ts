@@ -48,9 +48,18 @@ export const getEnrollmentRequestsStatusItems = (t: TFunction): StatusItem<Enrol
 const getApprovedCondition = (enrollmentRequest: EnrollmentRequest): Condition | undefined =>
   enrollmentRequest.status?.conditions?.find((c) => c.type === ConditionType.EnrollmentRequestApproved);
 
-/** Human-readable decision detail from the Approved condition, when the API provides one. */
+/**
+ * Revoking an enrollment credential denies its pending requests with a `Denied=True` condition
+ * (reason `EnrollmentCredentialRevoked`). The denial is final and does not set `approval.approved`.
+ */
+const getDeniedCondition = (enrollmentRequest: EnrollmentRequest): Condition | undefined =>
+  enrollmentRequest.status?.conditions?.find(
+    (c) => c.type === ConditionType.CertificateSigningRequestDenied && c.status === ConditionStatus.ConditionStatusTrue,
+  );
+
+/** Human-readable decision detail from the Approved or Denied condition, when the API provides one. */
 export const getEnrollmentDecisionText = (enrollmentRequest: EnrollmentRequest): string => {
-  const condition = getApprovedCondition(enrollmentRequest);
+  const condition = getApprovedCondition(enrollmentRequest) || getDeniedCondition(enrollmentRequest);
   return condition?.message || condition?.reason || '';
 };
 
@@ -133,6 +142,9 @@ export const getApprovalStatus = (enrollmentRequest: EnrollmentRequest): Enrollm
       return EnrollmentRequestStatus.Approved;
     case 'False':
       return EnrollmentRequestStatus.Denied;
+  }
+  if (getDeniedCondition(enrollmentRequest)) {
+    return EnrollmentRequestStatus.Denied;
   }
   return EnrollmentRequestStatus.Pending;
 };

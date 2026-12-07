@@ -6,6 +6,9 @@ import {
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
+  DropdownItem,
+  List,
+  ListItem,
   Stack,
   StackItem,
 } from '@patternfly/react-core';
@@ -14,14 +17,18 @@ import { type CertificateSigningRequest } from '@flightctl/types';
 
 import DeviceOnboardingLayout from '../DeviceOnboardingLayout';
 import DetailsPage from '../../DetailsPage/DetailsPage';
+import DetailsPageActions from '../../DetailsPage/DetailsPageActions';
 import DetailsPageCard from '../../DetailsPage/DetailsPageCard';
+import ActionsDropdownList from '../../common/ActionsDropdownList';
 import PageWithPermissions from '../../common/PageWithPermissions';
 import { useAppContext } from '../../../hooks/useAppContext';
 import { useFetchPeriodically } from '../../../hooks/useFetchPeriodically';
-import { ROUTE } from '../../../hooks/useNavigate';
+import { Link, ROUTE } from '../../../hooks/useNavigate';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../../types/rbac';
 import { getDateDisplay } from '../../../utils/dates';
+import { CredentialFlagState, FilterSearchParams } from '../../../utils/status/devices';
+import { isEnrollmentCertificate } from '../../../utils/status/certificateSigningRequest';
 import { formatSecondsAsDuration } from '../../../utils/time';
 import {
   buildCertificatePolicyNamesMap,
@@ -32,6 +39,8 @@ import CertificateExpiry from '../CertificateExpiry';
 import CertificateStatusLabel from '../CertificateStatusLabel';
 import UsedByPoliciesDisplay from '../UsedByPoliciesDisplay';
 import { useAllApprovalPolicies } from '../useAllApprovalPolicies';
+import { NonEvictionNotice } from '../RevocationConsequences';
+import RevokeCertificateModal from './RevokeCertificateModal';
 
 const getRequestedValidityText = (
   t: ReturnType<typeof useTranslation>['t'],
@@ -49,9 +58,13 @@ const CertificateDetails = () => {
     router: { useParams },
   } = useAppContext();
   const { checkPermissions } = usePermissionsContext();
-  const [canListPolicies] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST }]);
+  const [canListPolicies, canRevoke] = checkPermissions([
+    { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST },
+    { kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST_REVOCATION, verb: VERB.CREATE },
+  ]);
+  const [isRevokeModalOpen, setIsRevokeModalOpen] = React.useState(false);
   const { certificateId } = useParams() as { certificateId: string };
-  const [csr, isLoading, error] = useFetchPeriodically<CertificateSigningRequest>({
+  const [csr, isLoading, error, refetch] = useFetchPeriodically<CertificateSigningRequest>({
     endpoint: `certificatesigningrequests/${certificateId}`,
   });
   const [policies, policiesLoading, policiesError] = useAllApprovalPolicies(canListPolicies);
@@ -68,6 +81,8 @@ const CertificateDetails = () => {
   }, [canListPolicies, csr?.metadata.name, policiesError, policiesLoading, policies]);
 
   const revocation = csr?.status?.revocation;
+  // Only an issued enrollment credential that is not yet revoked can be revoked
+  const isRevocable = !!csr && !!csr.status?.certificate && !revocation && isEnrollmentCertificate(csr);
 
   return (
     <DeviceOnboardingLayout>
@@ -80,7 +95,35 @@ const CertificateDetails = () => {
         resourceLink={ROUTE.CERTIFICATES}
         resourceType="Certificates"
         resourceTypeLabel={t('Certificates')}
+        actions={
+          canRevoke &&
+          isRevocable && (
+            <DetailsPageActions>
+              <ActionsDropdownList>
+                <ActionsDropdownList.Item isDanger>
+                  <DropdownItem
+                    data-testid="certificate-details-menu-revoke"
+                    onClick={() => setIsRevokeModalOpen(true)}
+                  >
+                    {t('Revoke certificate')}
+                  </DropdownItem>
+                </ActionsDropdownList.Item>
+              </ActionsDropdownList>
+            </DetailsPageActions>
+          )
+        }
       >
+        {isRevokeModalOpen && (
+          <RevokeCertificateModal
+            certificateName={certificateId}
+            onClose={(hasRevoked) => {
+              setIsRevokeModalOpen(false);
+              if (hasRevoked) {
+                refetch();
+              }
+            }}
+          />
+        )}
         {csr && (
           <Stack hasGutter>
             <StackItem>
@@ -159,10 +202,64 @@ const CertificateDetails = () => {
                         <DescriptionListDescription>
                           {revocation.flaggingCompletedAt
                             ? getDateDisplay(revocation.flaggingCompletedAt)
-                            : t('In progress')}
+                            : t('In progress. Admitted devices are still being flagged.')}
                         </DescriptionListDescription>
                       </DescriptionListGroup>
                     </DescriptionList>
+                  </CardBody>
+                </DetailsPageCard>
+              </StackItem>
+            )}
+            {csr.status?.certificate && (
+              <StackItem>
+                <DetailsPageCard>
+                  <CardTitle>{t('Requests and devices using this certificate')}</CardTitle>
+                  <CardBody>
+                    <Stack hasGutter>
+                      {revocation && (
+                        <StackItem>
+                          <NonEvictionNotice />
+                        </StackItem>
+                      )}
+                      <StackItem>
+                        <List isPlain>
+                          <ListItem>
+                            <Link
+                              to={ROUTE.ENROLLMENT_REQUESTS}
+                              query={new URLSearchParams({ credential: certificateId }).toString()}
+                              data-testid="certificate-view-requests"
+                            >
+                              {t('View onboarding requests that use this certificate')}
+                            </Link>
+                          </ListItem>
+                          <ListItem>
+                            <Link
+                              to={ROUTE.DEVICES}
+                              query={new URLSearchParams({
+                                [FilterSearchParams.EnrollmentCertificate]: certificateId,
+                              }).toString()}
+                              data-testid="certificate-view-devices"
+                            >
+                              {t('View devices admitted with this certificate')}
+                            </Link>
+                          </ListItem>
+                          {revocation && (
+                            <ListItem>
+                              <Link
+                                to={ROUTE.DEVICES}
+                                query={new URLSearchParams({
+                                  [FilterSearchParams.EnrollmentCertificate]: certificateId,
+                                  [FilterSearchParams.CredentialFlag]: CredentialFlagState.Active,
+                                }).toString()}
+                                data-testid="certificate-view-flagged-devices"
+                              >
+                                {t('View devices flagged for review')}
+                              </Link>
+                            </ListItem>
+                          )}
+                        </List>
+                      </StackItem>
+                    </Stack>
                   </CardBody>
                 </DetailsPageCard>
               </StackItem>
