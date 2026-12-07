@@ -1,3 +1,4 @@
+import { isValidEnrollmentCertificateFilter } from '../../utils/status/devices';
 import { EnrollmentRequestStatus } from '../../utils/status/enrollmentRequest';
 
 /** URL query param for enrollment request approval status filters (repeatable). */
@@ -29,5 +30,26 @@ export const setEnrollmentRequestStatusesInParams = (
       next.append(ENROLLMENT_REQUEST_STATUS_PARAM, status);
     }
   });
+  return next;
+};
+
+/** URL query param to show only the requests that reference an enrollment certificate. */
+export const ENROLLMENT_REQUEST_CERTIFICATE_PARAM = 'credential';
+
+/** Invalid values are ignored, since the value is used in a field selector. */
+export const parseEnrollmentRequestCertificate = (searchParams: URLSearchParams): string | undefined => {
+  const value = searchParams.get(ENROLLMENT_REQUEST_CERTIFICATE_PARAM) || undefined;
+  return isValidEnrollmentCertificateFilter(value) ? value : undefined;
+};
+
+export const setEnrollmentRequestCertificateInParams = (
+  searchParams: URLSearchParams,
+  certificateName: string | undefined,
+): URLSearchParams => {
+  const next = new URLSearchParams(searchParams);
+  next.delete(ENROLLMENT_REQUEST_CERTIFICATE_PARAM);
+  if (isValidEnrollmentCertificateFilter(certificateName)) {
+    next.set(ENROLLMENT_REQUEST_CERTIFICATE_PARAM, certificateName);
+  }
   return next;
 };

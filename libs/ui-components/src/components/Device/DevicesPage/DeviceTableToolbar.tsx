@@ -13,11 +13,14 @@ import {
 
 import { useTranslation } from '../../../hooks/useTranslation';
 import {
+  CredentialFlagState,
   DEVICE_TEXT_FILTER_KEYS,
   type DeviceFeatureFilter,
   type DeviceTextFilterKey,
+  FilterSearchParams,
   getDeviceFeatureFilterLabel,
   getDeviceFilterLabel,
+  getDeviceFilterValueLabel,
   toggleFeatureFilterValue,
 } from '../../../utils/status/devices';
 import { labelToString } from '../../../utils/labels';
@@ -94,6 +97,10 @@ const DeviceTableToolbar: React.FC<React.PropsWithChildren<DeviceTableToolbarPro
                 activeStatuses={activeStatuses}
                 updateStatus={updateStatus}
                 isFilterUpdating={isFilterUpdating}
+                isFlaggedOnly={textFilters[FilterSearchParams.CredentialFlag] === CredentialFlagState.Active}
+                setFlaggedOnly={(flaggedOnly) =>
+                  setTextFilter(FilterSearchParams.CredentialFlag, flaggedOnly ? CredentialFlagState.Active : '')
+                }
               />
             </ToolbarItem>
             <ToolbarItem>
@@ -210,7 +217,7 @@ const DeviceToolbarChips = ({
               onClick={() => setTextFilter(filterKey, '')}
             >
               <Label variant="outline" onClose={() => setTextFilter(filterKey, '')}>
-                {value}
+                {getDeviceFilterValueLabel(t, filterKey, value || '')}
               </Label>
             </LabelGroup>
           </SplitItem>

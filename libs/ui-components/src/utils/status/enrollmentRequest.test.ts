@@ -4,6 +4,7 @@ import { type Condition, ConditionStatus, ConditionType, type EnrollmentRequest 
 import {
   EnrollmentRequestStatus,
   EnrollmentRequestTpmVerificationStatus,
+  getApprovalStatus,
   getEnrollmentApprovalFieldSelector,
   getEnrollmentDecisionText,
   getEnrollmentRequestsStatusItems,
@@ -131,5 +132,30 @@ describe('getEnrollmentDecisionText', () => {
   it('returns empty string when Approved condition is absent', () => {
     const er = { status: { conditions: [] } } as unknown as EnrollmentRequest;
     expect(getEnrollmentDecisionText(er)).toBe('');
+  });
+});
+
+describe('requests denied by a credential revocation', () => {
+  const denied: Condition = {
+    type: ConditionType.CertificateSigningRequestDenied,
+    status: ConditionStatus.ConditionStatusTrue,
+    reason: 'EnrollmentCredentialRevoked',
+    message: 'The enrollment credential was revoked',
+    lastTransitionTime: '2026-12-01T00:00:00Z',
+  };
+  const buildEr = (conditions: Condition[]) =>
+    ({ metadata: { name: 'er' }, spec: {}, status: { conditions } }) as unknown as EnrollmentRequest;
+
+  it('are rejected, not pending, even though they have no approval record', () => {
+    expect(getApprovalStatus(buildEr([denied]))).toBe(EnrollmentRequestStatus.Denied);
+  });
+
+  it('explain the denial', () => {
+    expect(getEnrollmentDecisionText(buildEr([denied]))).toBe('The enrollment credential was revoked');
+  });
+
+  it('ignore a Denied condition that is not true', () => {
+    const notTrue = { ...denied, status: ConditionStatus.ConditionStatusFalse };
+    expect(getApprovalStatus(buildEr([notTrue]))).toBe(EnrollmentRequestStatus.Pending);
   });
 });

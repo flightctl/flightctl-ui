@@ -12,6 +12,7 @@ import { buildCertificatePolicyNamesMap, resolveUsedByPoliciesState } from '../.
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import CertificateTableRow from './CertificateTableRow';
+import { useCertificateActions } from './useCertificateActions';
 import TablePagination from '../Table/TablePagination';
 import { useCertificatePolicies } from './useCertificatePolicies';
 import { useCertificateSigningRequests } from './useCertificateSigningRequests';
@@ -37,7 +38,8 @@ const CertificateList = () => {
   const columns = React.useMemo(() => getCertificateTableColumns(t), [t]);
   const { checkPermissions } = usePermissionsContext();
   const [canListPolicies] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST }]);
-  const [certificates, isLoading, error, pagination] = useCertificateSigningRequests();
+  const [certificates, isLoading, error, pagination, refetch] = useCertificateSigningRequests();
+  const { getActions, modal: actionsModal } = useCertificateActions(refetch);
   const certificateNames = React.useMemo(() => certificates.map((csr) => csr.metadata.name as string), [certificates]);
   const [policies, policiesLoading, policiesError] = useCertificatePolicies(certificateNames, canListPolicies);
 
@@ -65,7 +67,13 @@ const CertificateList = () => {
                 policyNames: policyNamesByCertificate[name] || [],
               });
               return (
-                <CertificateTableRow key={name} csr={csr} rowIndex={index} usedByPoliciesState={usedByPoliciesState} />
+                <CertificateTableRow
+                  key={name}
+                  csr={csr}
+                  rowIndex={index}
+                  usedByPoliciesState={usedByPoliciesState}
+                  certificateActions={getActions(csr)}
+                />
               );
             })}
           </Tbody>
@@ -73,6 +81,7 @@ const CertificateList = () => {
         <TablePagination pagination={pagination} isUpdating={isLoading} />
         {itemCount === 0 && !isLoading && pagination.currentPage === 1 && <CertificateEmptyState />}
       </ListPageBody>
+      {actionsModal}
     </div>
   );
 };

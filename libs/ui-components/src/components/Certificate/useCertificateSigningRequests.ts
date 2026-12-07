@@ -11,6 +11,7 @@ export const useCertificateSigningRequests = (): [
   boolean,
   unknown,
   pagination: Pick<PaginationDetails<CertificateSigningRequestList>, 'currentPage' | 'setCurrentPage' | 'itemCount'>,
+  refetch: VoidFunction,
 ] => {
   const { currentPage, setCurrentPage, itemCount, nextContinue, onPageFetched } =
     useTablePagination<CertificateSigningRequestList>();
@@ -26,7 +27,7 @@ export const useCertificateSigningRequests = (): [
     [currentPage, setCurrentPage, onPageFetched],
   );
 
-  const [csrList, isLoading, error, , updating] = useFetchPeriodically<CertificateSigningRequestList>(
+  const [csrList, isLoading, error, refetch, updating] = useFetchPeriodically<CertificateSigningRequestList>(
     { endpoint: getCertificateSigningRequestsEndpoint(nextContinue) },
     handlePageFetched,
   );
@@ -36,5 +37,5 @@ export const useCertificateSigningRequests = (): [
     [currentPage, setCurrentPage, itemCount],
   );
 
-  return [csrList?.items || [], isLoading || updating, error, pagination];
+  return [csrList?.items || [], isLoading || updating, error, pagination, refetch];
 };
