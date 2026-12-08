@@ -58,6 +58,24 @@ const getKindMsgs = (t: TFunction, kind: string, id: string) => {
           </Trans>
         ),
       };
+    case 'Approval policies':
+      return {
+        title: t('Approval policy not found'),
+        msg: (
+          <Trans t={t} values={{ id }}>
+            We could not find the approval policy with id <strong>{'{{id}}'}</strong>
+          </Trans>
+        ),
+      };
+    case 'Certificates':
+      return {
+        title: t('Certificate not found'),
+        msg: (
+          <Trans t={t} values={{ id }}>
+            We could not find the certificate with id <strong>{'{{id}}'}</strong>
+          </Trans>
+        ),
+      };
     default:
       return {
         title: kind.toLowerCase(),

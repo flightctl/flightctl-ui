@@ -10,7 +10,11 @@ import DeleteModal from '../modals/DeleteModal/DeleteModal';
 import DecommissionModal from '../modals/DecommissionModal/DecommissionModal';
 import ResumeDevicesModal from '../modals/ResumeDevicesModal/ResumeDevicesModal';
 
-type DeleteResourceType = ResourceKind.DEVICE | ResourceKind.ENROLLMENT_REQUEST | ResourceKind.RESOURCE_SYNC;
+type DeleteResourceType =
+  | ResourceKind.DEVICE
+  | ResourceKind.ENROLLMENT_REQUEST
+  | ResourceKind.ENROLLMENT_APPROVAL_POLICY
+  | ResourceKind.RESOURCE_SYNC;
 type DeviceOnlyResourceType = ResourceKind.DEVICE;
 
 const getResourceTypeLabel = (t: TFunction, resourceType: DeleteResourceType) => {
@@ -19,6 +23,8 @@ const getResourceTypeLabel = (t: TFunction, resourceType: DeleteResourceType) =>
       return t('device');
     case ResourceKind.ENROLLMENT_REQUEST:
       return t('onboarding request');
+    case ResourceKind.ENROLLMENT_APPROVAL_POLICY:
+      return t('approval policy');
     case ResourceKind.RESOURCE_SYNC:
       return t('resource sync');
   }
