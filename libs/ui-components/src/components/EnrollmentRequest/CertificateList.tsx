@@ -1,12 +1,22 @@
 import * as React from 'react';
 import { type TFunction } from 'react-i18next';
 import { Tbody } from '@patternfly/react-table';
-import { Content, EmptyStateBody } from '@patternfly/react-core';
+import {
+  Button,
+  Content,
+  EmptyStateBody,
+  Stack,
+  StackItem,
+  Toolbar,
+  ToolbarContent,
+  ToolbarItem,
+} from '@patternfly/react-core';
 import { PlusCircleIcon } from '@patternfly/react-icons/dist/js/icons/plus-circle-icon';
 
 import Table, { type ApiTableColumn } from '../Table/Table';
 import ListPageBody from '../ListPage/ListPageBody';
 import ResourceListEmptyState from '../common/ResourceListEmptyState';
+import { ROUTE, useNavigate } from '../../hooks/useNavigate';
 import { useTranslation } from '../../hooks/useTranslation';
 import { buildCertificatePolicyNamesMap, resolveUsedByPoliciesState } from '../../utils/status/certificatePolicyJoin';
 import { RESOURCE, VERB } from '../../types/rbac';
@@ -36,7 +46,11 @@ const CertificateList = () => {
   const { t } = useTranslation();
   const columns = React.useMemo(() => getCertificateTableColumns(t), [t]);
   const { checkPermissions } = usePermissionsContext();
-  const [canListPolicies] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST }]);
+  const navigate = useNavigate();
+  const [canListPolicies, canCreateCertificate] = checkPermissions([
+    { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST },
+    { kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST, verb: VERB.CREATE },
+  ]);
   const [certificates, isLoading, error, pagination] = useCertificateSigningRequests();
   const [policies, policiesLoading, policiesError] = useAllApprovalPolicies(canListPolicies);
 
@@ -50,6 +64,25 @@ const CertificateList = () => {
   return (
     <div data-testid="certificates-section">
       <ListPageBody error={error} loading={isInitialLoad} loadingTestId="certificates-loading">
+        {canCreateCertificate && (
+          <Stack hasGutter>
+            <StackItem>
+              <Toolbar inset={{ default: 'insetNone' }}>
+                <ToolbarContent>
+                  <ToolbarItem>
+                    <Button
+                      variant="primary"
+                      onClick={() => navigate(ROUTE.ENROLLMENT_KEY_GENERATE)}
+                      data-testid="certificate-generate-key"
+                    >
+                      {t('Generate enrollment key')}
+                    </Button>
+                  </ToolbarItem>
+                </ToolbarContent>
+              </Toolbar>
+            </StackItem>
+          </Stack>
+        )}
         <Table
           aria-label={t('Table for certificates')}
           loading={isLoading}

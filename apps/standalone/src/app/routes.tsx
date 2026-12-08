@@ -51,6 +51,10 @@ const ApprovalPolicyWizard = React.lazy(
 const CertificatesPage = React.lazy(
   () => import('@flightctl/ui-components/src/components/EnrollmentRequest/CertificatesPage'),
 );
+const EnrollmentKeyGenerator = React.lazy(
+  () =>
+    import('@flightctl/ui-components/src/components/EnrollmentRequest/EnrollmentKeyGenerator/EnrollmentKeyGenerator'),
+);
 const CertificateDetails = React.lazy(
   () => import('@flightctl/ui-components/src/components/EnrollmentRequest/CertificateDetails/CertificateDetails'),
 );
@@ -282,6 +286,15 @@ const getAppRoutes = (t: TFunction): ExtendedRouteObject[] => [
     element: (
       <TitledRoute title={t('Certificates')}>
         <CertificatesPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/enrollmentkeys/generate',
+    title: t('Generate enrollment key'),
+    element: (
+      <TitledRoute title={t('Generate enrollment key')}>
+        <EnrollmentKeyGenerator />
       </TitledRoute>
     ),
   },
