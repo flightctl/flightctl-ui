@@ -1,28 +1,18 @@
 import * as React from 'react';
-import { Content, Stack, StackItem } from '@patternfly/react-core';
+import { Stack, StackItem } from '@patternfly/react-core';
 
 import { useAppContext } from '../../hooks/useAppContext';
 import { ROUTE } from '../../hooks/useNavigate';
-import { useTranslation } from '../../hooks/useTranslation';
 import PageWithPermissions from '../common/PageWithPermissions';
 import CertificateList from './CertificateList';
 import DeviceOnboardingLayout from '../EnrollmentRequest/DeviceOnboardingLayout';
 import { useDeviceOnboardingAccess } from '../EnrollmentRequest/useDeviceOnboardingAccess';
 
 const CertificatesPage = () => {
-  const { t } = useTranslation();
-
   return (
     <DeviceOnboardingLayout>
       <Stack hasGutter>
         <StackItem className="pf-v6-u-pt-lg">
-          <Content component="p">
-            {t(
-              'Devices use certificates to request onboarding. To approve matching requests automatically, associate a certificate with an approval policy.',
-            )}
-          </Content>
-        </StackItem>
-        <StackItem>
           <CertificateList />
         </StackItem>
       </Stack>

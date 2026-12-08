@@ -36,6 +36,7 @@ export const appRoutes = {
   [ROUTE.APPROVAL_POLICY_CREATE]: '/devicemanagement/approvalpolicies/create',
   [ROUTE.APPROVAL_POLICY_EDIT]: '/devicemanagement/approvalpolicies/edit',
   [ROUTE.CERTIFICATES]: '/devicemanagement/certificates',
+  [ROUTE.ENROLLMENT_KEY_GENERATE]: '/devicemanagement/enrollmentkeys/generate',
   [ROUTE.CERTIFICATE_DETAILS]: '/devicemanagement/certificates',
   [ROUTE.COMMAND_LINE_TOOLS]: '/command-line-tools',
   [ROUTE.AUTH_PROVIDERS]: '/admin/authproviders',
