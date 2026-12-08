@@ -51,6 +51,9 @@ const ApprovalPolicyWizard = React.lazy(
 const CertificatesPage = React.lazy(
   () => import('@flightctl/ui-components/src/components/Certificate/CertificatesPage'),
 );
+const CreateCertificate = React.lazy(
+  () => import('@flightctl/ui-components/src/components/Certificate/CreateCertificate/CreateCertificate'),
+);
 const CertificateDetails = React.lazy(
   () => import('@flightctl/ui-components/src/components/Certificate/CertificateDetails'),
 );
@@ -282,6 +285,15 @@ const getAppRoutes = (t: TFunction): ExtendedRouteObject[] => [
     element: (
       <TitledRoute title={t('Certificates')}>
         <CertificatesPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/certificates/create',
+    title: t('Create certificate'),
+    element: (
+      <TitledRoute title={t('Create certificate')}>
+        <CreateCertificate />
       </TitledRoute>
     ),
   },

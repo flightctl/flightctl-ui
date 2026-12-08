@@ -301,6 +301,14 @@
     "type": "console.page/route",
     "properties": {
       "exact": true,
+      "path": ["/edge/certificates/create"],
+      "component": { "$codeRef": "CertificateCreatePage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
       "path": ["/edge/certificates/:certificateId"],
       "component": { "$codeRef": "CertificateDetailsPage" }
     }

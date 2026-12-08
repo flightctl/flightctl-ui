@@ -112,4 +112,25 @@ describe('NavigationGuardController', () => {
 
     keepLocked();
   });
+
+  it('Uses the message of the most recent lock that has one, and none once it is released', () => {
+    const controller = new NavigationGuardController();
+    const message = { title: 'Download first', body: 'Leaving discards the key.', proceedLabel: 'Leave' };
+    const plain = controller.register();
+    expect(controller.message).toBeUndefined();
+
+    const withMessage = controller.register(message);
+    expect(controller.message).toBe(message);
+
+    const anotherPlain = controller.register();
+    expect(controller.message).toBe(message);
+
+    withMessage();
+    expect(controller.message).toBeUndefined();
+    expect(controller.isLocked).toBe(true);
+
+    anotherPlain();
+    plain();
+    expect(controller.isLocked).toBe(false);
+  });
 });
