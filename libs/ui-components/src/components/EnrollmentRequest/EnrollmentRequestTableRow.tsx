@@ -22,6 +22,7 @@ type EnrollmentRequestTableRow = {
   isRowSelected: (er: EnrollmentRequest) => boolean;
   er: EnrollmentRequest;
   onApprove: (id: string) => void;
+  onReject: (id: string) => void;
   deleteAction: ListAction;
   canApprove: boolean;
   canDelete: boolean;
@@ -35,6 +36,7 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
   onRowSelect,
   isRowSelected,
   onApprove,
+  onReject,
   canApprove,
   canDelete,
   canGetPolicy,
@@ -49,7 +51,11 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
   const isApproved = approvalStatus === EnrollmentRequestStatusType.Approved;
   const decisionText = getDecisionLabel(t, er);
   const policyName = er.status?.enrollmentPolicyName;
+  const isRejected = approvalStatus === EnrollmentRequestStatusType.Denied;
   const showApprove = canApprove && isPending;
+  const showReject = canApprove && isPending;
+  // A rejection is reversed by approving the request on purpose
+  const showOverride = canApprove && isRejected;
 
   const openRequestReview = () => {
     navigate({ route: ROUTE.ENROLLMENT_REQUEST_DETAILS, postfix: erName });
@@ -66,7 +72,22 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
       onClick: approveEnrollment,
     });
   }
-  const dangerActions: IAction[] = canDelete ? [deleteAction({ resourceId: erName })] : [];
+  if (showOverride) {
+    regularActions.push({
+      title: t('Approve rejected request'),
+      onClick: approveEnrollment,
+    });
+  }
+  const dangerActions: IAction[] = [];
+  if (showReject) {
+    dangerActions.push({
+      title: t('Reject'),
+      onClick: () => onReject(erName),
+    });
+  }
+  if (canDelete) {
+    dangerActions.push(deleteAction({ resourceId: erName }));
+  }
   const actionItems = buildAllDropdownActions(regularActions, dangerActions);
 
   return (

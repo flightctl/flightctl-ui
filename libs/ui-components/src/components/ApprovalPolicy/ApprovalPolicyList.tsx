@@ -9,7 +9,9 @@ import {
   AlertActionCloseButton,
   Button,
   Content,
+  EmptyStateActions,
   EmptyStateBody,
+  EmptyStateFooter,
   Flex,
   FlexItem,
   Stack,
@@ -38,13 +40,17 @@ const ApprovalPolicyEmptyState = ({ canCreate }: { canCreate: boolean }) => {
         {t('Onboarding requests need manual review until an approval policy is in place.')}
       </EmptyStateBody>
       {canCreate && (
-        <Button
-          variant="primary"
-          onClick={() => navigate(ROUTE.APPROVAL_POLICY_CREATE)}
-          data-testid="approval-policy-empty-create"
-        >
-          {t('Create policy')}
-        </Button>
+        <EmptyStateFooter>
+          <EmptyStateActions>
+            <Button
+              variant="primary"
+              onClick={() => navigate(ROUTE.APPROVAL_POLICY_CREATE)}
+              data-testid="approval-policy-empty-create"
+            >
+              {t('Create policy')}
+            </Button>
+          </EmptyStateActions>
+        </EmptyStateFooter>
       )}
     </ResourceListEmptyState>
   );

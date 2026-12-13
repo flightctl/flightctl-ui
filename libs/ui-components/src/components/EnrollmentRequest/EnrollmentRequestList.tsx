@@ -14,6 +14,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useTableSelect } from '../../hooks/useTableSelect';
 import ApproveDeviceModal from '../modals/ApproveDeviceModal/ApproveDeviceModal';
+import RejectRequestModal from '../modals/RejectRequestModal/RejectRequestModal';
 import MassDeleteDeviceModal from '../modals/massModals/MassDeleteDeviceModal/MassDeleteDeviceModal';
 import MassApproveDeviceModal from '../modals/massModals/MassApproveDeviceModal/MassApproveDeviceModal';
 import EnrollmentRequestTableRow from '../EnrollmentRequest/EnrollmentRequestTableRow';
@@ -71,7 +72,7 @@ type EnrollmentRequestListProps = {
 };
 
 const enrollmentRequestListPermissions = [
-  { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.POST },
+  { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.UPDATE },
   { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.DELETE },
   { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.GET },
 ];
@@ -107,6 +108,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
   };
 
   const [approvingErId, setApprovingErId] = React.useState<string>();
+  const [rejectingErId, setRejectingErId] = React.useState<string>();
   const [isMassDeleteModalOpen, setIsMassDeleteModalOpen] = React.useState(false);
   const [isMassApproveModalOpen, setIsMassApproveModalOpen] = React.useState(false);
 
@@ -170,6 +172,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
   );
 
   const currentEnrollmentRequest = enrollmentRequests.find((er) => er.metadata.name === approvingErId);
+  const rejectingEnrollmentRequest = enrollmentRequests.find((er) => er.metadata.name === rejectingErId);
 
   const listBody = (
     <ListPageBody error={error} loading={isInitialUnfilteredLoad} loadingTestId="pending-enrollment-requests-loading">
@@ -225,6 +228,9 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
                 onApprove={() => {
                   setApprovingErId(name);
                 }}
+                onReject={() => {
+                  setRejectingErId(name);
+                }}
                 canApprove={canApprove}
                 canDelete={canDelete}
                 canGetPolicy={canGetPolicy}
@@ -236,6 +242,17 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
       <TablePagination pagination={pagination} isUpdating={isLoading} />
       {itemCount === 0 && !isLoading && !hasFilters && <EnrollmentRequestEmptyState />}
       {deleteModal}
+      {rejectingEnrollmentRequest && (
+        <RejectRequestModal
+          enrollmentRequest={rejectingEnrollmentRequest}
+          onClose={(isRejected) => {
+            setRejectingErId(undefined);
+            if (isRejected) {
+              refetchWithDevices();
+            }
+          }}
+        />
+      )}
       {currentEnrollmentRequest && (
         <ApproveDeviceModal
           enrollmentRequest={currentEnrollmentRequest}

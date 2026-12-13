@@ -4,6 +4,7 @@ import { type Condition, ConditionStatus, ConditionType, type EnrollmentRequest 
 
 import {
   getApprovalMethod,
+  getDecisionDescription,
   getDecisionLabel,
   getOutcomeText,
   getPendingReasonText,
@@ -192,5 +193,52 @@ describe('getDecisionLabel', () => {
       { rejection: { rejectedAt: '2026-12-01T00:00:00Z', rejectedBy: 'alice', reason: 'Unknown' } },
     );
     expect(getDecisionLabel(t, rejected)).toBe('Manually rejected');
+  });
+});
+
+describe('getDecisionDescription', () => {
+  it('uses a plain sentence for a manual rejection', () => {
+    const rejected = buildEr(
+      [
+        condition(
+          ConditionType.EnrollmentRequestApproved,
+          'ManuallyRejected',
+          ConditionStatus.ConditionStatusFalse,
+          'Manually rejected by admin',
+        ),
+      ],
+      { rejection: { rejectedAt: '2026-12-01T00:00:00Z', rejectedBy: 'admin', reason: 'Manually rejected' } },
+    );
+    expect(getDecisionDescription(t, rejected)).toBe('An administrator rejected this device onboarding request.');
+  });
+
+  it('uses a plain sentence for a manual approval', () => {
+    const approved = buildEr([
+      condition(
+        ConditionType.EnrollmentRequestApproved,
+        'ManuallyApproved',
+        ConditionStatus.ConditionStatusTrue,
+        'Approved by admin',
+      ),
+    ]);
+    expect(getDecisionDescription(t, approved)).toBe(
+      'An administrator explicitly approved this device onboarding request.',
+    );
+  });
+
+  it('keeps the server explanation for an automatic approval', () => {
+    const approved = buildEr([
+      condition(
+        ConditionType.EnrollmentRequestApproved,
+        'AutomaticallyApproved',
+        ConditionStatus.ConditionStatusTrue,
+        'Approved by policy north',
+      ),
+    ]);
+    expect(getDecisionDescription(t, approved)).toBe('Approved by policy north');
+  });
+
+  it('explains why a pending request was not approved', () => {
+    expect(getDecisionDescription(t, pending('NoMatchingPolicy'))).toContain('No enabled approval policy matches');
   });
 });

@@ -13,12 +13,8 @@ import {
   FlexItem,
   Grid,
   GridItem,
-  Label,
   List,
   ListItem,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
   PageSection,
   Spinner,
   Stack,
@@ -26,47 +22,38 @@ import {
   Title,
 } from '@patternfly/react-core';
 import { ArrowLeftIcon } from '@patternfly/react-icons/dist/js/icons/arrow-left-icon';
-import { Trans } from 'react-i18next';
 
 import { type EnrollmentRequest } from '@flightctl/types';
 
 import DeviceOnboardingLayout from './DeviceOnboardingLayout';
 import { useAppContext } from '../../hooks/useAppContext';
 import { useDeviceSystemInfo } from '../../hooks/useDeviceSystemInfo';
-import { useFetch } from '../../hooks/useFetch';
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Link, ROUTE, useNavigate } from '../../hooks/useNavigate';
 import { timeSinceText } from '../../utils/dates';
-import { getErrorMessage } from '../../utils/error';
 import {
   EnrollmentRequestStatus as EnrollmentRequestStatusType,
-  EnrollmentRequestTpmVerificationStatus,
   getApprovalStatus,
-  getEnrollmentDecisionText,
-  getTpmVerificationStatus,
-  getTpmVerifiedCondition,
 } from '../../utils/status/enrollmentRequest';
-import { getDecisionLabel, getPendingReasonText, getRejection } from '../../utils/status/enrollmentOutcome';
+import { getDecisionDescription, getDecisionLabel, getRejection } from '../../utils/status/enrollmentOutcome';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
-import FlightCtlModal from '../common/FlightCtlModal';
 import LabelsView from '../common/LabelsView';
-import ResourceLink from '../common/ResourceLink';
 import DetailsPageCard from '../DetailsPage/DetailsPageCard';
 import SystemInfoDescriptionGroup from '../Device/DeviceDetails/SystemInfoDescriptionGroup';
 import ApproveDeviceModal from '../modals/ApproveDeviceModal/ApproveDeviceModal';
+import RejectRequestModal from '../modals/RejectRequestModal/RejectRequestModal';
 import EnrollmentRequestStatus from '../Status/EnrollmentRequestStatus';
 import EnrollmentRequestTpmStatus from '../Status/EnrollmentRequestTpmStatus';
 
 type EnrollmentRequestReviewProps = {
   enrollmentRequestId?: string;
   onBack?: VoidFunction;
-  onResolved?: VoidFunction;
 };
 
 const enrollmentRequestReviewPermissions = [
-  { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.POST },
+  { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.UPDATE },
   { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.GET },
   { kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST, verb: VERB.GET },
   { kind: RESOURCE.DEVICE, verb: VERB.GET },
@@ -85,10 +72,8 @@ const getDecisionAlertVariant = (approvalStatus: EnrollmentRequestStatusType): '
 const EnrollmentRequestReview = ({
   enrollmentRequestId: enrollmentRequestIdProp,
   onBack,
-  onResolved,
 }: EnrollmentRequestReviewProps) => {
   const { t } = useTranslation();
-  const { put } = useFetch();
   const navigate = useNavigate();
   const {
     router: { useParams },
@@ -101,14 +86,12 @@ const EnrollmentRequestReview = ({
     enrollmentRequestReviewPermissions,
   );
 
-  const [er, loading, error] = useFetchPeriodically<EnrollmentRequest>({
+  const [er, loading, error, refetch] = useFetchPeriodically<EnrollmentRequest>({
     endpoint: enrollmentRequestId ? `enrollmentrequests/${enrollmentRequestId}` : '',
   });
 
   const [isApprovalModalOpen, setIsApprovalModalOpen] = React.useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = React.useState(false);
-  const [isRejecting, setIsRejecting] = React.useState(false);
-  const [rejectError, setRejectError] = React.useState<string>();
 
   const deviceStatus = er?.spec.deviceStatus;
   const { systemInfo: systemInfoResult, customInfo: customInfoResult } = useDeviceSystemInfo(
@@ -120,24 +103,21 @@ const EnrollmentRequestReview = ({
   const approvalStatus = er ? getApprovalStatus(er) : EnrollmentRequestStatusType.Unknown;
   const isPending = approvalStatus === EnrollmentRequestStatusType.Pending;
   const isApproved = approvalStatus === EnrollmentRequestStatusType.Approved;
-  const decisionText = er ? getEnrollmentDecisionText(er) || getPendingReasonText(t, er) || '' : '';
-  const alias = er?.spec.labels?.alias;
+  const isRejected = approvalStatus === EnrollmentRequestStatusType.Denied;
+  const decisionText = er ? getDecisionDescription(t, er) : '';
   const deviceId = er?.metadata.name || enrollmentRequestId;
   const rejection = er ? getRejection(er) : undefined;
-  const labels = er?.spec.labels;
-  const hasLabels = Object.keys(labels || {}).length > 0;
+  // The alias is shown as the title, so it is left out of the label lists
+  const { alias: requestedAlias, ...labels } = er?.spec.labels || {};
+  const hasLabels = Object.keys(labels).length > 0;
+  // The labels the device got when the request was approved, including the ones edited by the admin
+  const { alias: approvedAlias, ...approvedLabels } = (isApproved && er?.status?.approval?.labels) || {};
+  const hasApprovedLabels = isApproved && !!er?.status?.approval?.labels;
+  const alias = (hasApprovedLabels ? approvedAlias : requestedAlias) || undefined;
 
   const handleBack = () => {
     if (onBack) {
       onBack();
-      return;
-    }
-    navigate(ROUTE.ENROLLMENT_REQUESTS);
-  };
-
-  const handleResolved = () => {
-    if (onResolved) {
-      onResolved();
       return;
     }
     navigate(ROUTE.ENROLLMENT_REQUESTS);
@@ -151,8 +131,18 @@ const EnrollmentRequestReview = ({
     if (er.metadata.creationTimestamp) {
       entries.push(t('Request created · {{time}}', { time: timeSinceText(t, er.metadata.creationTimestamp) }));
     }
+    // Kept by the backend after an override, so the history still shows the rejection
+    if (rejection) {
+      entries.push(
+        t('Rejected by {{rejecter}} · {{time}}', {
+          rejecter: rejection.rejectedBy,
+          time: timeSinceText(t, rejection.rejectedAt),
+        }),
+      );
+    }
     const approval = er.status?.approval;
-    if (approval) {
+    // A rejection with its snapshot is already listed above
+    if (approval && (approval.approved || !rejection)) {
       const decisionLabel = approval.approved ? t('Approved') : t('Rejected');
       const time = approval.approvedAt ? timeSinceText(t, approval.approvedAt) : '';
       if (approval.approvedBy && time) {
@@ -170,21 +160,7 @@ const EnrollmentRequestReview = ({
       }
     }
     return entries;
-  }, [er, t]);
-
-  const rejectRequest = async () => {
-    setRejectError(undefined);
-    setIsRejecting(true);
-    try {
-      await put(`enrollmentrequests/${enrollmentRequestId}/approval`, { approved: false });
-      setIsRejectModalOpen(false);
-      handleResolved();
-    } catch (err) {
-      setRejectError(getErrorMessage(err));
-    } finally {
-      setIsRejecting(false);
-    }
-  };
+  }, [er, rejection, t]);
 
   if (loading && !er) {
     return (
@@ -240,37 +216,37 @@ const EnrollmentRequestReview = ({
               flexWrap={{ default: 'wrap' }}
               gap={{ default: 'gapMd' }}
             >
-              <FlexItem>
-                <Stack>
-                  {alias ? (
-                    <>
-                      <StackItem>
-                        <Title headingLevel="h2" size="2xl">
-                          {alias}
-                        </Title>
-                      </StackItem>
-                      <StackItem>
-                        <ResourceLink id={deviceId} />
-                      </StackItem>
-                    </>
-                  ) : (
-                    <StackItem>
-                      <Title headingLevel="h2" size="2xl">
-                        <ResourceLink id={deviceId} />
-                      </Title>
-                    </StackItem>
-                  )}
-                </Stack>
+              <FlexItem style={{ minWidth: 0 }}>
+                {/* The full name is listed in the request details */}
+                <Title headingLevel="h2" size="2xl" style={{ overflowWrap: 'anywhere' }}>
+                  {alias || deviceId}
+                </Title>
               </FlexItem>
-              {canApprove && isPending && (
+              {canApprove && (isPending || isRejected) && (
                 <FlexItem>
-                  <Flex gap={{ default: 'gapSm' }}>
-                    <Button variant="primary" onClick={() => setIsApprovalModalOpen(true)}>
-                      {t('Approve')}
-                    </Button>
-                    <Button variant="danger" onClick={() => setIsRejectModalOpen(true)}>
-                      {t('Reject')}
-                    </Button>
+                  <Flex>
+                    <FlexItem>
+                      <Button
+                        variant={isPending ? 'primary' : 'secondary'}
+                        isDanger={!isPending}
+                        onClick={() => setIsApprovalModalOpen(true)}
+                        data-testid="enrollment-request-approve"
+                      >
+                        {isPending ? t('Approve') : t('Approve rejected request')}
+                      </Button>
+                    </FlexItem>
+                    {isPending && (
+                      <FlexItem>
+                        <Button
+                          variant="secondary"
+                          isDanger
+                          onClick={() => setIsRejectModalOpen(true)}
+                          data-testid="enrollment-request-reject"
+                        >
+                          {t('Reject')}
+                        </Button>
+                      </FlexItem>
+                    )}
                   </Flex>
                 </FlexItem>
               )}
@@ -293,27 +269,27 @@ const EnrollmentRequestReview = ({
                     <DetailsPageCard>
                       <CardTitle>{t('Request details')}</CardTitle>
                       <CardBody>
-                        <DescriptionList columnModifier={{ default: '2Col' }}>
+                        <DescriptionList columnModifier={{ default: '1Col', md: '2Col' }}>
+                          <DescriptionListGroup>
+                            <DescriptionListTerm>{t('Name')}</DescriptionListTerm>
+                            <DescriptionListDescription
+                              style={{ overflowWrap: 'anywhere' }}
+                              data-testid="enrollment-request-name"
+                            >
+                              {/* Once approved, the device has the same name as the request */}
+                              {isApproved && canGetDevice ? (
+                                <Link to={{ route: ROUTE.DEVICE_DETAILS, postfix: deviceId }}>{deviceId}</Link>
+                              ) : (
+                                deviceId
+                              )}
+                            </DescriptionListDescription>
+                          </DescriptionListGroup>
                           <DescriptionListGroup>
                             <DescriptionListTerm>{t('Status')}</DescriptionListTerm>
                             <DescriptionListDescription>
                               <EnrollmentRequestStatus er={er} />
                             </DescriptionListDescription>
                           </DescriptionListGroup>
-                          <DescriptionListGroup>
-                            <DescriptionListTerm>{t('Outcome')}</DescriptionListTerm>
-                            <DescriptionListDescription data-testid="enrollment-request-outcome">
-                              {getDecisionLabel(t, er)}
-                            </DescriptionListDescription>
-                          </DescriptionListGroup>
-                          {rejection && (
-                            <DescriptionListGroup>
-                              <DescriptionListTerm>{t('Rejection')}</DescriptionListTerm>
-                              <DescriptionListDescription data-testid="enrollment-request-rejection">
-                                {`${rejection.rejectedBy}, ${timeSinceText(t, rejection.rejectedAt)}: ${rejection.reason}`}
-                              </DescriptionListDescription>
-                            </DescriptionListGroup>
-                          )}
                           <DescriptionListGroup>
                             <DescriptionListTerm>{t('Certificate')}</DescriptionListTerm>
                             <DescriptionListDescription>
@@ -350,18 +326,6 @@ const EnrollmentRequestReview = ({
                               </DescriptionListDescription>
                             </DescriptionListGroup>
                           )}
-                          {isApproved && (
-                            <DescriptionListGroup>
-                              <DescriptionListTerm>{t('Device')}</DescriptionListTerm>
-                              <DescriptionListDescription data-testid="enrollment-request-device">
-                                {canGetDevice ? (
-                                  <Link to={{ route: ROUTE.DEVICE_DETAILS, postfix: deviceId }}>{deviceId}</Link>
-                                ) : (
-                                  deviceId
-                                )}
-                              </DescriptionListDescription>
-                            </DescriptionListGroup>
-                          )}
                           <DescriptionListGroup>
                             <DescriptionListTerm>{t('Submitted')}</DescriptionListTerm>
                             <DescriptionListDescription>
@@ -372,12 +336,6 @@ const EnrollmentRequestReview = ({
                             <DescriptionListTerm>{t('TPM status')}</DescriptionListTerm>
                             <DescriptionListDescription>
                               <EnrollmentRequestTpmStatus er={er} />
-                              {getTpmVerificationStatus(getTpmVerifiedCondition(er)) ===
-                                EnrollmentRequestTpmVerificationStatus.Verified && (
-                                <Label isCompact color="green" data-testid="provenance-server-verified-tpm">
-                                  {t('Verified by server')}
-                                </Label>
-                              )}
                             </DescriptionListDescription>
                           </DescriptionListGroup>
                         </DescriptionList>
@@ -386,41 +344,33 @@ const EnrollmentRequestReview = ({
                   </StackItem>
                   <StackItem>
                     <DetailsPageCard>
-                      <CardTitle>
-                        {t('Device information')}{' '}
-                        <Label isCompact variant="outline" data-testid="provenance-reported-device-information">
-                          {t('Reported by device')}
-                        </Label>
-                      </CardTitle>
+                      <CardTitle>{t('Device information')}</CardTitle>
                       <CardBody>
-                        <Stack hasGutter>
-                          <StackItem>
-                            <Content component="p">{t('Reported when this request was submitted.')}</Content>
-                          </StackItem>
-                          {systemInfoResult.mainEntries.length > 0 && (
+                        {systemInfoResult.mainEntries.length > 0 ? (
+                          <Stack hasGutter>
                             <StackItem>
-                              <DescriptionList columnModifier={{ default: '2Col' }}>
+                              <Content component="p">{t('Reported when this request was submitted.')}</Content>
+                            </StackItem>
+                            <StackItem>
+                              <DescriptionList columnModifier={{ default: '1Col', md: '2Col' }}>
                                 {systemInfoResult.mainEntries.map((entry) => (
                                   <SystemInfoDescriptionGroup key={entry.key} entry={entry} />
                                 ))}
                               </DescriptionList>
                             </StackItem>
-                          )}
-                        </Stack>
+                          </Stack>
+                        ) : (
+                          <Content component="p">{t("The device didn't report system information.")}</Content>
+                        )}
                       </CardBody>
                     </DetailsPageCard>
                   </StackItem>
                   {customInfoResult.entries.length > 0 && (
                     <StackItem>
                       <DetailsPageCard>
-                        <CardTitle>
-                          {t('Custom data')}{' '}
-                          <Label isCompact variant="outline" data-testid="provenance-reported-custom-data">
-                            {t('Reported by device')}
-                          </Label>
-                        </CardTitle>
+                        <CardTitle>{t('Custom data')}</CardTitle>
                         <CardBody>
-                          <DescriptionList columnModifier={{ default: '2Col' }}>
+                          <DescriptionList columnModifier={{ default: '1Col', md: '2Col' }}>
                             {customInfoResult.entries.map((entry) => (
                               <SystemInfoDescriptionGroup key={entry.key} entry={entry} />
                             ))}
@@ -443,14 +393,26 @@ const EnrollmentRequestReview = ({
                             {hasLabels ? (
                               <LabelsView prefix="enrollment-review" labels={labels} />
                             ) : (
-                              <Content component="p">{t('No labels')}</Content>
+                              <Content component="p">{t('No labels provided')}</Content>
                             )}
                           </StackItem>
-                          {isPending && (
+                          {canApprove && (isPending || isRejected) && (
                             <StackItem>
                               <Content component="small">
-                                {t('You can edit labels in the approval dialog before approving this request.')}
+                                {t('You can edit these labels before you approve the request.')}
                               </Content>
+                            </StackItem>
+                          )}
+                          {hasApprovedLabels && (
+                            <StackItem>
+                              <Title headingLevel="h3" size="md">
+                                {t('Approved labels')}
+                              </Title>
+                              {Object.keys(approvedLabels).length > 0 ? (
+                                <LabelsView prefix="enrollment-approved" labels={approvedLabels} />
+                              ) : (
+                                <Content component="p">{t('No labels provided')}</Content>
+                              )}
                             </StackItem>
                           )}
                         </Stack>
@@ -478,53 +440,28 @@ const EnrollmentRequestReview = ({
             </Grid>
           </StackItem>
 
+          {isRejectModalOpen && (
+            <RejectRequestModal
+              enrollmentRequest={er}
+              onClose={(isRejected) => {
+                setIsRejectModalOpen(false);
+                if (isRejected) {
+                  refetch();
+                }
+              }}
+            />
+          )}
           {isApprovalModalOpen && (
             <ApproveDeviceModal
               enrollmentRequest={er}
               onClose={(isApproved) => {
                 setIsApprovalModalOpen(false);
+                // Stay on the request, so the admin sees the outcome and the approved labels
                 if (isApproved) {
-                  handleResolved();
+                  refetch();
                 }
               }}
             />
-          )}
-
-          {isRejectModalOpen && (
-            <FlightCtlModal isOpen onClose={() => setIsRejectModalOpen(false)} variant="small">
-              <ModalHeader title={t('Reject onboarding request?')} titleIconVariant="warning" />
-              <ModalBody>
-                <Stack hasGutter>
-                  <StackItem>
-                    <Trans t={t} values={{ deviceId }}>
-                      Are you sure you want to reject onboarding request <b>{'{{deviceId}}'}</b>?
-                    </Trans>
-                  </StackItem>
-                  {rejectError && (
-                    <StackItem>
-                      <Alert isInline variant="danger" title={t('An error occurred')}>
-                        {rejectError}
-                      </Alert>
-                    </StackItem>
-                  )}
-                </Stack>
-              </ModalBody>
-              <ModalFooter>
-                <Button
-                  variant="danger"
-                  isLoading={isRejecting}
-                  isDisabled={isRejecting}
-                  onClick={() => {
-                    void rejectRequest();
-                  }}
-                >
-                  {t('Reject')}
-                </Button>
-                <Button variant="link" onClick={() => setIsRejectModalOpen(false)} isDisabled={isRejecting}>
-                  {t('Cancel')}
-                </Button>
-              </ModalFooter>
-            </FlightCtlModal>
           )}
         </Stack>
       </PageSection>

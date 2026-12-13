@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { type EnrollmentRequestApproval } from '@flightctl/types';
-import { Alert, ModalBody, ModalHeader } from '@patternfly/react-core';
+import { Alert, Content, ModalBody, ModalHeader, Stack, StackItem } from '@patternfly/react-core';
 import FlightCtlModal from '@flightctl/ui-components/src/components/common/FlightCtlModal';
 
 import { Formik } from 'formik';
 
 import { useFetch } from '../../../hooks/useFetch';
-import { getErrorMessage } from '../../../utils/error';
+import { getApproveRequestErrorMessage } from '../../../utils/error';
 import ApproveDeviceForm, { type ApproveDeviceFormProps, type ApproveDeviceFormValues } from './ApproveDeviceForm';
 import {
   EnrollmentRequestStatus as EnrollmentRequestStatusType,
@@ -24,6 +24,7 @@ const DeviceEnrollmentModal: React.FC<DeviceEnrollmentModalProps> = ({ enrollmen
   const { put } = useFetch();
   const [error, setError] = React.useState<string>();
   const labels = enrollmentRequest.spec.labels || {};
+  const isOverride = getApprovalStatus(enrollmentRequest) === EnrollmentRequestStatusType.Denied;
   return (
     <Formik<ApproveDeviceFormValues>
       initialValues={{
@@ -41,22 +42,38 @@ const DeviceEnrollmentModal: React.FC<DeviceEnrollmentModalProps> = ({ enrollmen
         try {
           await put<EnrollmentRequestApproval>(`enrollmentrequests/${enrollmentRequest.metadata.name}/approval`, {
             approved: true,
+            // Required to override a rejection, and makes the decision fail if the request changed meanwhile
+            resourceVersion: enrollmentRequest.metadata.resourceVersion,
             labels: deviceLabels,
             // "replaceLabels=true" indicates that the labels we're sending are the complete final set
             replaceLabels: true,
           });
           onClose(true);
         } catch (e) {
-          setError(getErrorMessage(e));
+          setError(getApproveRequestErrorMessage(t, e));
         }
       }}
     >
       {({ isSubmitting }) => (
         <FlightCtlModal isOpen onClose={() => !isSubmitting && onClose()} variant="small">
-          <ModalHeader title={t('Approve onboarding request')} />
+          <ModalHeader
+            title={isOverride ? t('Approve rejected request?') : t('Approve onboarding request')}
+            titleIconVariant={isOverride ? 'warning' : undefined}
+          />
           <ModalBody>
             {getApprovalStatus(enrollmentRequest) !== EnrollmentRequestStatusType.Approved ? (
-              <ApproveDeviceForm enrollmentRequest={enrollmentRequest} onClose={onClose} error={error} />
+              <Stack hasGutter>
+                {isOverride && (
+                  <StackItem>
+                    <Content component="p">
+                      {t('Are you sure you want to override the rejected decision and approve this request?')}
+                    </Content>
+                  </StackItem>
+                )}
+                <StackItem>
+                  <ApproveDeviceForm enrollmentRequest={enrollmentRequest} onClose={onClose} error={error} />
+                </StackItem>
+              </Stack>
             ) : (
               <Alert isInline variant="info" title={t('Onboarding request is already approved.')} />
             )}

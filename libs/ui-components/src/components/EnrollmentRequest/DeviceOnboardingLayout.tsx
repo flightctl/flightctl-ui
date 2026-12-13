@@ -46,7 +46,7 @@ const DeviceOnboardingLayout = ({ children }: DeviceOnboardingLayoutProps) => {
       <DevicesTopTabs activeTab="onboarding" canAccessOnboarding onboardingHref={onboardingHref}>
         <Stack hasGutter>
           <StackItem>
-            <Content component="p" data-testid="device-onboarding-description">
+            <Content component="p" data-testid="device-onboarding-description" style={{ maxWidth: '52rem' }}>
               {description}
             </Content>
           </StackItem>
