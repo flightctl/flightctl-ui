@@ -15,7 +15,6 @@ import {
   getCertificateStatusKey,
   getDerivedExpiry,
   isCertificateExpiresSoon,
-  isEnrollmentCertificate,
 } from './certificateSigningRequest';
 
 const t = ((key: string, options?: Record<string, unknown>) => {
@@ -85,24 +84,6 @@ const buildCsr = (overrides: {
     },
   };
 };
-
-describe('isEnrollmentCertificate', () => {
-  it('returns true for the default enrollment signer', () => {
-    expect(isEnrollmentCertificate(buildCsr({ signerName: 'flightctl.io/enrollment' }))).toBe(true);
-  });
-
-  it('returns true for the legacy enrollment shorthand', () => {
-    expect(isEnrollmentCertificate(buildCsr({ signerName: 'enrollment' }))).toBe(true);
-  });
-
-  it('returns false for a device-management signer', () => {
-    expect(isEnrollmentCertificate(buildCsr({ signerName: 'flightctl.io/device-management' }))).toBe(false);
-  });
-
-  it('returns false for an empty signer', () => {
-    expect(isEnrollmentCertificate(buildCsr({ signerName: '' }))).toBe(false);
-  });
-});
 
 describe('getDerivedExpiry', () => {
   it('returns undefined when issuedAt or expirationSeconds is missing', () => {
@@ -177,10 +158,11 @@ describe('getCertificateStatusKey', () => {
     ).toBe(CertificateSigningRequestDisplayStatus.Active);
   });
 
-  it('returns Active for approved certificates issued before issuedAt was recorded', () => {
+  it('returns Unknown for approved certificates issued before issuedAt was recorded', () => {
+    // The validity cannot be established, so it must not be reported as Active
     const csr = buildCsr({ approved: true });
     csr.status = { ...csr.status, certificate: 'LS0tLS1CRUdJTg==', conditions: csr.status?.conditions || [] };
-    expect(getCertificateStatusKey(csr, now)).toBe(CertificateSigningRequestDisplayStatus.Active);
+    expect(getCertificateStatusKey(csr, now)).toBe(CertificateSigningRequestDisplayStatus.Unknown);
   });
 
   it('returns Unknown for approved requests whose certificate is not issued yet', () => {

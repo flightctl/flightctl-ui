@@ -51,6 +51,12 @@ export const getEnrollmentRequestTableColumns = (t: TFunction): ApiTableColumn[]
     name: t('Decision'),
   },
   {
+    name: t('Certificate'),
+  },
+  {
+    name: t('Approved by policy'),
+  },
+  {
     name: t('Submitted'),
   },
   {
@@ -67,12 +73,13 @@ type EnrollmentRequestListProps = {
 const enrollmentRequestListPermissions = [
   { kind: RESOURCE.ENROLLMENT_REQUEST_APPROVAL, verb: VERB.POST },
   { kind: RESOURCE.ENROLLMENT_REQUEST, verb: VERB.DELETE },
+  { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.GET },
 ];
 
 const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) => {
   const { t } = useTranslation();
   const { checkPermissions } = usePermissionsContext();
-  const [canApprove, canDelete] = checkPermissions(enrollmentRequestListPermissions);
+  const [canApprove, canDelete, canGetPolicy] = checkPermissions(enrollmentRequestListPermissions);
   const { remove, get } = useFetch();
   const {
     router: { useSearchParams },
@@ -220,6 +227,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
                 }}
                 canApprove={canApprove}
                 canDelete={canDelete}
+                canGetPolicy={canGetPolicy}
               />
             );
           })}

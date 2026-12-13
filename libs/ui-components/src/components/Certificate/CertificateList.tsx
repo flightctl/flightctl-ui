@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { type TFunction } from 'i18next';
 import { Tbody } from '@patternfly/react-table';
-import { Content, EmptyStateBody } from '@patternfly/react-core';
+import { EmptyStateBody } from '@patternfly/react-core';
 import { PlusCircleIcon } from '@patternfly/react-icons/dist/js/icons/plus-circle-icon';
 
 import Table, { type ApiTableColumn } from '../Table/Table';
@@ -12,8 +12,8 @@ import { buildCertificatePolicyNamesMap, resolveUsedByPoliciesState } from '../.
 import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import CertificateTableRow from './CertificateTableRow';
-import CertificatePagination from './CertificatePagination';
-import { useAllApprovalPolicies } from '../ApprovalPolicy/useAllApprovalPolicies';
+import TablePagination from '../Table/TablePagination';
+import { useCertificatePolicies } from './useCertificatePolicies';
 import { useCertificateSigningRequests } from './useCertificateSigningRequests';
 
 const CertificateEmptyState = () => {
@@ -38,13 +38,12 @@ const CertificateList = () => {
   const { checkPermissions } = usePermissionsContext();
   const [canListPolicies] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST }]);
   const [certificates, isLoading, error, pagination] = useCertificateSigningRequests();
-  const [policies, policiesLoading, policiesError] = useAllApprovalPolicies(canListPolicies);
+  const certificateNames = React.useMemo(() => certificates.map((csr) => csr.metadata.name as string), [certificates]);
+  const [policies, policiesLoading, policiesError] = useCertificatePolicies(certificateNames, canListPolicies);
 
   const policyNamesByCertificate = React.useMemo(() => buildCertificatePolicyNamesMap(policies), [policies]);
 
   const itemCount = certificates.length;
-  // The list is filtered client-side, so an empty page can still be followed by pages with data
-  const hasLaterPages = pagination.knownPages > pagination.currentPage;
   const isInitialLoad = itemCount === 0 && isLoading;
 
   return (
@@ -71,14 +70,8 @@ const CertificateList = () => {
             })}
           </Tbody>
         </Table>
-        <CertificatePagination pagination={pagination} isUpdating={isLoading} />
-        {itemCount === 0 && !isLoading && !hasLaterPages && <CertificateEmptyState />}
-        {/* Persistent live region: the unfinished-search message is announced when it appears */}
-        <div aria-live="polite">
-          {itemCount === 0 && !isLoading && hasLaterPages && (
-            <Content component="p">{t('No certificates found yet. Use the pagination to keep looking.')}</Content>
-          )}
-        </div>
+        <TablePagination pagination={pagination} isUpdating={isLoading} />
+        {itemCount === 0 && !isLoading && pagination.currentPage === 1 && <CertificateEmptyState />}
       </ListPageBody>
     </div>
   );

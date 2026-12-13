@@ -96,6 +96,8 @@ const appRoutes = {
   [ROUTE.ENROLLMENT_REQUEST_DETAILS]: '/edge/enrollmentrequests',
   [ROUTE.APPROVAL_POLICIES]: '/edge/approvalpolicies',
   [ROUTE.APPROVAL_POLICY_DETAILS]: '/edge/approvalpolicies',
+  [ROUTE.APPROVAL_POLICY_CREATE]: '/edge/approvalpolicies/create',
+  [ROUTE.APPROVAL_POLICY_EDIT]: '/edge/approvalpolicies/edit',
   [ROUTE.CERTIFICATES]: '/edge/certificates',
   [ROUTE.CERTIFICATE_DETAILS]: '/edge/certificates',
   // Unimplemented UI routes for OCP plugin

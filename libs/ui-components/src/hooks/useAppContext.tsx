@@ -33,6 +33,8 @@ export const appRoutes = {
   [ROUTE.ENROLLMENT_REQUEST_DETAILS]: '/devicemanagement/enrollmentrequests',
   [ROUTE.APPROVAL_POLICIES]: '/devicemanagement/approvalpolicies',
   [ROUTE.APPROVAL_POLICY_DETAILS]: '/devicemanagement/approvalpolicies',
+  [ROUTE.APPROVAL_POLICY_CREATE]: '/devicemanagement/approvalpolicies/create',
+  [ROUTE.APPROVAL_POLICY_EDIT]: '/devicemanagement/approvalpolicies/edit',
   [ROUTE.CERTIFICATES]: '/devicemanagement/certificates',
   [ROUTE.CERTIFICATE_DETAILS]: '/devicemanagement/certificates',
   [ROUTE.COMMAND_LINE_TOOLS]: '/command-line-tools',
