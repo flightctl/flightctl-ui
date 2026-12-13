@@ -30,6 +30,7 @@ export enum FilterSearchParams {
   DeviceStatus = 'devSt',
   AppStatus = 'appSt',
   UpdatedStatus = 'updSt',
+  UpdateStage = 'updStage',
   Label = 'label',
   NameOrAlias = 'nameOrAlias',
   CveId = 'cveId',

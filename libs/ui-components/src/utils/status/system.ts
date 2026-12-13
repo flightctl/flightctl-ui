@@ -47,6 +47,26 @@ export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooti
 export const UNAVAILABLE_UPDATE_STAGE = 'Unavailable' as const;
 export type CurrentUpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
 
+export type FilterUpdateStage = CurrentUpdateStage;
+
+export const UPDATE_STAGE_FILTER_VALUES: FilterUpdateStage[] = [
+  'Downloading',
+  'Staged',
+  'Applying',
+  'Rebooting',
+  'RollingBack',
+  UNAVAILABLE_UPDATE_STAGE,
+];
+
+export const getUpdateStageFilterItems = (t: TFunction): StatusItem<FilterUpdateStage>[] => [
+  { id: 'Downloading', label: t('Downloading'), level: 'info' },
+  { id: 'Staged', label: t('Staged'), level: 'info' },
+  { id: 'Applying', label: t('Applying update'), level: 'info' },
+  { id: 'Rebooting', label: t('Rebooting'), level: 'info' },
+  { id: 'RollingBack', label: t('Rolling back'), level: 'info' },
+  { id: UNAVAILABLE_UPDATE_STAGE, label: t('Stage unavailable'), level: 'unknown' },
+];
+
 const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
   ['Preparing', 'Downloading'],
   ['ReadyToUpdate', 'Staged'],

@@ -6,17 +6,17 @@ import { useTranslation } from '../../../hooks/useTranslation';
 import FilterSelect, { FilterSelectGroup } from '../../form/FilterSelect';
 import { type FilterStatusMap, type UpdateStatus } from './types';
 import StatusDisplay from '../../Status/StatusDisplay';
-import { type DeviceSummaryStatus, FilterSearchParams, getDeviceStatusItems } from '../../../utils/status/devices';
+import { FilterSearchParams, getDeviceStatusItems } from '../../../utils/status/devices';
 import { type StatusItem } from '../../../utils/status/common';
 import { getApplicationSummaryStatusItems } from '../../../utils/status/applications';
-import { getSystemUpdateStatusItems } from '../../../utils/status/system';
+import { getSystemUpdateStatusItems, getUpdateStageFilterItems } from '../../../utils/status/system';
 
 export const getStatusItem = (
   t: TFunction,
   key: keyof FilterStatusMap,
 ): {
   title: string;
-  items: StatusItem<DeviceSummaryStatus>[];
+  items: StatusItem<string>[];
 } => {
   switch (key) {
     case FilterSearchParams.AppStatus:
@@ -28,6 +28,11 @@ export const getStatusItem = (
       return {
         title: t('Device status'),
         items: getDeviceStatusItems(t),
+      };
+    case FilterSearchParams.UpdateStage:
+      return {
+        title: t('Update stage'),
+        items: getUpdateStageFilterItems(t),
       };
     default:
       return {
@@ -62,9 +67,9 @@ const DeviceStatusFilter = ({ activeStatuses, updateStatus, isFilterUpdating }: 
           {Object.keys(activeStatuses).map((k) => {
             const key = k as keyof FilterStatusMap;
             const { title, items } = getStatusItem(t, key);
-            const currentItems = activeStatuses[key] as unknown as DeviceSummaryStatus[];
+            const currentItems = activeStatuses[key] as string[];
             return (
-              <GridItem key={key} span={4}>
+              <GridItem key={key} span={12} md={6} lg={3}>
                 <FilterSelectGroup label={title}>
                   {items.map((statusItem) => (
                     <SelectOption

@@ -41,7 +41,7 @@ const decommissionedStatuses = [
   DeviceLifecycleStatusType.DeviceLifecycleStatusDecommissioning,
 ];
 
-const getDevicesEndpoint = ({
+export const getDevicesEndpoint = ({
   textFilters,
   ownerFleets,
   activeStatuses,
@@ -58,11 +58,13 @@ const getDevicesEndpoint = ({
   const filterByAppStatus = activeStatuses?.[FilterSearchParams.AppStatus];
   const filterByDevStatus = activeStatuses?.[FilterSearchParams.DeviceStatus];
   const filterByUpdateStatus = activeStatuses?.[FilterSearchParams.UpdatedStatus];
+  const filterByUpdateStage = activeStatuses?.[FilterSearchParams.UpdateStage];
 
   const fieldSelectors: string[] = [];
   queryUtils.addQueryConditions(fieldSelectors, 'status.applicationsSummary.status', filterByAppStatus);
   queryUtils.addQueryConditions(fieldSelectors, 'status.summary.status', filterByDevStatus);
   queryUtils.addQueryConditions(fieldSelectors, 'status.updated.status', filterByUpdateStatus);
+  queryUtils.addQueryConditions(fieldSelectors, 'status.updateStage', filterByUpdateStage);
 
   if (nameOrAlias) {
     queryUtils.addTextContainsCondition(fieldSelectors, 'metadata.nameOrAlias', nameOrAlias);

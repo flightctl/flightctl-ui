@@ -147,6 +147,7 @@ const EnrolledDevicesTable = ({
         [FilterSearchParams.AppStatus]: [],
         [FilterSearchParams.DeviceStatus]: [],
         [FilterSearchParams.UpdatedStatus]: [],
+        [FilterSearchParams.UpdateStage]: [],
       });
       setOwnerFleets([]);
       setOnlyFleetless(false);
