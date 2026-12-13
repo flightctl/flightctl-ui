@@ -150,7 +150,7 @@ const EnrolledDeviceTableRow = ({
       )}
       {columnIds.includes('updateStatus') && (
         <Td dataLabel={t('Update status')} data-testid={`device-update-status-${rowIndex}`}>
-          <SystemUpdateStatus updateStatus={device.status?.updated} />
+          <SystemUpdateStatus deviceStatus={device.status} />
         </Td>
       )}
       {!hideActions && (

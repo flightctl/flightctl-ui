@@ -1,18 +1,30 @@
 import * as React from 'react';
 
-import { type DeviceUpdatedStatus } from '@flightctl/types';
+import { type DeviceStatus, DeviceUpdatedStatusType } from '@flightctl/types';
 import { useTranslation } from '../../hooks/useTranslation';
-import { getSystemUpdateStatusItems } from '../../utils/status/system';
+import { getCurrentUpdateStage, getSystemUpdateStatusItems } from '../../utils/status/system';
 import StatusDisplay from './StatusDisplay';
+import UpdateStageHelp from './UpdateStageHelp';
 
-const SystemUpdateStatus = ({ updateStatus }: { updateStatus?: DeviceUpdatedStatus }) => {
+const SystemUpdateStatus = ({ deviceStatus }: { deviceStatus?: DeviceStatus }) => {
   const { t } = useTranslation();
+  const updateStatus = deviceStatus?.updated;
   const statusItems = getSystemUpdateStatusItems(t);
 
   const item = statusItems.find((statusItem) => {
     return statusItem.id === updateStatus?.status;
   });
-  return <StatusDisplay item={item} message={updateStatus?.info} />;
+  if (updateStatus?.status !== DeviceUpdatedStatusType.DeviceUpdatedStatusUpdating) {
+    return <StatusDisplay item={item} message={updateStatus?.info} />;
+  }
+
+  const stage = getCurrentUpdateStage(deviceStatus);
+  return (
+    <div>
+      <StatusDisplay item={item} />
+      {stage && <UpdateStageHelp stage={stage} message={updateStatus.info} />}
+    </div>
+  );
 };
 
 export default SystemUpdateStatus;

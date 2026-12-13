@@ -23,7 +23,6 @@ const HelperTextPopover = ({
   <Popover aria-label={ariaLabel} bodyContent={content} withFocusTrap triggerAction={triggerAction}>
     <Button
       icon={<OutlinedQuestionCircleIcon />}
-      component="a"
       isInline
       variant="plain"
       onClick={(ev) => {
@@ -41,9 +40,10 @@ const LabelWithHelperText = ({
   isInline,
   content,
   triggerAction,
-}: HelperTextPopoverProps & { hideLabel?: boolean }) => (
+  announceLabel,
+}: HelperTextPopoverProps & { hideLabel?: boolean; announceLabel?: boolean }) => (
   <span className={`fctl-label-withhelpertext${isInline ? ' fctl-label-withhelpertext--inline' : ''}`}>
-    {!hideLabel && label}
+    {!hideLabel && (announceLabel ? <span aria-live="polite">{label}</span> : label)}
     <HelperTextPopover ariaLabel={label} content={content} triggerAction={triggerAction} />
   </span>
 );

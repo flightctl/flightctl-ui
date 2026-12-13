@@ -1,6 +1,12 @@
 import { type TFunction } from 'react-i18next';
+import semver from 'semver';
 
-import { DeviceUpdatedStatusType as UpdatedStatus } from '@flightctl/types';
+import {
+  ConditionStatus,
+  ConditionType,
+  type DeviceStatus,
+  DeviceUpdatedStatusType as UpdatedStatus,
+} from '@flightctl/types';
 import { type StatusItem, type StatusLevel, getStatusLevelFromMap } from './common';
 
 const SYSTEM_UPDATE_STATUS_LEVELS: Record<UpdatedStatus, StatusLevel> = {
@@ -36,3 +42,39 @@ export const getSystemUpdateStatusItems = (t: TFunction): StatusItem<UpdatedStat
   },
 ];
 export const systemUpdateStatusOrder = getSystemUpdateStatusItems((s: string) => s).map((item) => item.id);
+
+export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooting' | 'RollingBack';
+export type CurrentUpdateStage = PublicUpdateStage | 'unavailable';
+
+const UPDATE_REASONS: Record<string, PublicUpdateStage> = {
+  Preparing: 'Downloading',
+  ReadyToUpdate: 'Staged',
+  ApplyingUpdate: 'Applying',
+  Rebooting: 'Rebooting',
+  RollingBack: 'RollingBack',
+};
+
+export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
+  if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
+    return undefined;
+  }
+
+  const updatingConditions = status.conditions?.filter(
+    (condition) =>
+      condition.type === ConditionType.DeviceUpdating && condition.status === ConditionStatus.ConditionStatusTrue,
+  );
+  if (updatingConditions?.length !== 1) {
+    return 'unavailable';
+  }
+
+  const reason = updatingConditions[0].reason;
+  const stage = Object.prototype.hasOwnProperty.call(UPDATE_REASONS, reason) ? UPDATE_REASONS[reason] : undefined;
+  if (stage === 'Rebooting') {
+    const agentVersion = status.systemInfo?.agentVersion;
+    const parsedVersion = agentVersion && semver.parse(agentVersion);
+    return parsedVersion && !parsedVersion.prerelease.length && semver.gte(parsedVersion, '1.5.0')
+      ? stage
+      : 'unavailable';
+  }
+  return stage || 'unavailable';
+};
