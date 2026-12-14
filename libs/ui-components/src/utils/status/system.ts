@@ -47,13 +47,13 @@ export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooti
 export const UNAVAILABLE_UPDATE_STAGE = 'Unavailable' as const;
 export type CurrentUpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
 
-const UPDATE_REASONS: Record<string, PublicUpdateStage> = {
-  Preparing: 'Downloading',
-  ReadyToUpdate: 'Staged',
-  ApplyingUpdate: 'Applying',
-  Rebooting: 'Rebooting',
-  RollingBack: 'RollingBack',
-};
+const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
+  ['Preparing', 'Downloading'],
+  ['ReadyToUpdate', 'Staged'],
+  ['ApplyingUpdate', 'Applying'],
+  ['Rebooting', 'Rebooting'],
+  ['RollingBack', 'RollingBack'],
+]);
 
 export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
@@ -69,7 +69,7 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage
   }
 
   const reason = updatingCondition.reason;
-  const stage = Object.prototype.hasOwnProperty.call(UPDATE_REASONS, reason) ? UPDATE_REASONS[reason] : undefined;
+  const stage = UPDATE_REASONS.get(reason);
   if (stage === 'Rebooting') {
     const agentVersion = status.systemInfo?.agentVersion;
     const parsedVersion = agentVersion && semver.parse(agentVersion);
