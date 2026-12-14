@@ -3,9 +3,17 @@ import { Stack, StackItem } from '@patternfly/react-core';
 
 import { useTranslation } from '../../hooks/useTranslation';
 import type { CurrentUpdateStage } from '../../utils/status/system';
-import LabelWithHelperText from '../common/WithHelperText';
+import StatusDisplay from './StatusDisplay';
 
-const UpdateStageHelp = ({ stage, message }: { stage: CurrentUpdateStage; message?: string }) => {
+const UpdateStageHelp = ({
+  item,
+  stage,
+  message,
+}: {
+  item: React.ComponentProps<typeof StatusDisplay>['item'];
+  stage: CurrentUpdateStage;
+  message?: string;
+}) => {
   const { t } = useTranslation();
   const stageDetails = React.useMemo<Record<CurrentUpdateStage, { label: string; description: string }>>(
     () => ({
@@ -44,7 +52,12 @@ const UpdateStageHelp = ({ stage, message }: { stage: CurrentUpdateStage; messag
     </Stack>
   );
 
-  return <LabelWithHelperText label={label} content={content} isInline announceLabel />;
+  return (
+    <div>
+      <StatusDisplay item={item} message={content} />
+      <div aria-live="polite">{label}</div>
+    </div>
+  );
 };
 
 export default UpdateStageHelp;

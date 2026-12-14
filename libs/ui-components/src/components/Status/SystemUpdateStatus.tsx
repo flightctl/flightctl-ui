@@ -19,11 +19,10 @@ const SystemUpdateStatus = ({ deviceStatus }: { deviceStatus?: DeviceStatus }) =
   }
 
   const stage = getCurrentUpdateStage(deviceStatus);
-  return (
-    <div>
-      <StatusDisplay item={item} />
-      {stage && <UpdateStageHelp stage={stage} message={updateStatus.info} />}
-    </div>
+  return stage ? (
+    <UpdateStageHelp item={item} stage={stage} message={updateStatus.info} />
+  ) : (
+    <StatusDisplay item={item} message={updateStatus.info} />
   );
 };
 
