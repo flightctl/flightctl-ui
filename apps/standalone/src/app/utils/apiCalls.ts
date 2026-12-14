@@ -141,7 +141,7 @@ const handleVulnerabilityJSONResponse = async <R>(response: Response): Promise<R
   throw new Error(await getErrorMsgFromApiResponse(response));
 };
 
-const fetchWithRetry = async <R>(path: string, init?: RequestInit): Promise<R> => {
+const buildApiRequest = (path: string, init?: RequestInit): { api: Api; url: string; options: RequestInit } => {
   const { api, url } = getFullApiUrl(path);
 
   const options = addOrganizationHeader({ ...init });
@@ -151,17 +151,37 @@ const fetchWithRetry = async <R>(path: string, init?: RequestInit): Promise<R> =
     headers.set('Flightctl-API-Version', apiVersion);
     options.headers = headers;
   }
+  return { api, url, options };
+};
 
+const fetchApiWithRefresh = async (url: string, options: RequestInit): Promise<Response> => {
   const prevRefresh = lastRefresh;
-  let response = await fetch(url, options);
+  const response = await fetch(url, options);
   //if token refresh occured, lets try again
   if (response.status === 401 && prevRefresh != lastRefresh) {
-    response = await fetch(url, options);
+    return fetch(url, options);
   }
+  return response;
+};
+
+const fetchWithRetry = async <R>(path: string, init?: RequestInit): Promise<R> => {
+  const { api, url, options } = buildApiRequest(path, init);
+
+  const response = await fetchApiWithRefresh(url, options);
   if (api === 'alerts') {
     return handleAlertsJSONResponse(response);
   }
   return handleApiJSONResponse(api, response);
+};
+
+/**
+ * Reads an API endpoint through the same authenticated, version-negotiated and organization-routed
+ * path as the JSON helpers, and hands back the raw Response. Streaming callers read the body
+ * themselves, so neither the body nor a failure status is interpreted here.
+ */
+export const streamData = async (path: string, init?: RequestInit): Promise<Response> => {
+  const { url, options } = buildApiRequest(path, { credentials: 'include', ...init });
+  return fetchApiWithRefresh(url, options);
 };
 
 const putOrPostData = async <TRequest, TResponse = TRequest>(

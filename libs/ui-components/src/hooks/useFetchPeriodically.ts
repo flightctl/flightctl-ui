@@ -3,7 +3,8 @@ import { type ApiQuery } from '../types/extraTypes';
 
 import { useFetch } from './useFetch';
 
-const TIMEOUT = 10000;
+/** Site-standard polling period for API reads that must stay current while a page is open. */
+export const FETCH_PERIOD_MS = 10000;
 
 export const useFetchPeriodically = <R>(
   query: ApiQuery,
@@ -59,7 +60,7 @@ export const useFetchPeriodically = <R>(
           setData(undefined);
         }
         prevResolvedQueryHash.current = query.endpoint;
-        await new Promise((resolve) => setTimeout(resolve, query.timeout || TIMEOUT));
+        await new Promise((resolve) => setTimeout(resolve, query.timeout || FETCH_PERIOD_MS));
       }
     };
 

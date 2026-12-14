@@ -40,9 +40,28 @@ export type PermissionsContextType = {
   loading: boolean;
   error: string | undefined;
   checkPermissions: (permissions: PermissionCheck[]) => boolean[];
+  /**
+   * Re-reads the permission list and evaluates the checks against the fresh answer, so a caller
+   * that must not act on a stale grant can confirm one. The context is updated with the result.
+   * A failed read denies every check: the API decides what a caller may do, and this says nothing
+   * on its behalf.
+   */
+  refreshPermissions: (permissions: PermissionCheck[]) => Promise<boolean[]>;
 };
 
 const PermissionsContext = React.createContext<PermissionsContextType | undefined>(undefined);
+
+/** Permission lists are small and compared by value, so an unchanged refresh re-renders nothing. */
+const arePermissionsEqual = (a: Permission[], b: Permission[]): boolean =>
+  a.length === b.length &&
+  a.every((permission, index) => {
+    const other = b[index];
+    return (
+      permission.resource === other.resource &&
+      permission.operations.length === other.operations.length &&
+      permission.operations.every((operation, opIndex) => operation === other.operations[opIndex])
+    );
+  });
 
 export const PermissionsContextProvider = ({ children }: React.PropsWithChildren) => {
   const [userPermissions, setUserPermissions] = React.useState<Permission[]>([]);
@@ -51,6 +70,8 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
   const { currentOrganization } = useOrganizationGuardContext();
 
   const orgId = currentOrganization?.id;
+  const orgIdRef = React.useRef(orgId);
+  orgIdRef.current = orgId;
 
   const { get } = useFetch();
 
@@ -94,13 +115,34 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
     [userPermissions],
   );
 
+  const refreshPermissions = React.useCallback(
+    async (permissionChecks: PermissionCheck[]): Promise<boolean[]> => {
+      if (!orgId) {
+        return permissionChecks.map(() => false);
+      }
+      try {
+        const response = await get<PermissionList>('auth/permissions');
+        const permissions = response.permissions;
+        // The answer belongs to the organization it was asked for; a selection made meanwhile wins.
+        if (orgId === orgIdRef.current) {
+          setUserPermissions((prev) => (arePermissionsEqual(prev, permissions) ? prev : permissions));
+        }
+        return permissionChecks.map((permissionCheck) => isPermissionAllowed(permissions, permissionCheck));
+      } catch {
+        return permissionChecks.map(() => false);
+      }
+    },
+    [get, orgId],
+  );
+
   const value = React.useMemo(
     () => ({
       loading,
       error,
       checkPermissions,
+      refreshPermissions,
     }),
-    [loading, error, checkPermissions],
+    [loading, error, checkPermissions, refreshPermissions],
   );
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
