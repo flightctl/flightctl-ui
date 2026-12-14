@@ -2367,6 +2367,7 @@
   "Update timeout": "Update timeout",
   "Updates": "Updates",
   "Updating": "Updating",
+  "Updating stages": "Updating stages",
   "Updating the VM configuration will restart existing virtual machine applications. Cloud-init user data and credentials are reapplied when the VM boots.": "Updating the VM configuration will restart existing virtual machine applications. Cloud-init user data and credentials are reapplied when the VM boots.",
   "URL": "URL",
   "Use a descriptive build name and registry paths your team recognizes.": "Use a descriptive build name and registry paths your team recognizes.",
