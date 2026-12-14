@@ -40,10 +40,9 @@ const LabelWithHelperText = ({
   isInline,
   content,
   triggerAction,
-  announceLabel,
-}: HelperTextPopoverProps & { hideLabel?: boolean; announceLabel?: boolean }) => (
+}: HelperTextPopoverProps & { hideLabel?: boolean }) => (
   <span className={`fctl-label-withhelpertext${isInline ? ' fctl-label-withhelpertext--inline' : ''}`}>
-    {!hideLabel && (announceLabel ? <span aria-live="polite">{label}</span> : label)}
+    {!hideLabel && label}
     <HelperTextPopover ariaLabel={label} content={content} triggerAction={triggerAction} />
   </span>
 );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConditionStatus, ConditionType, type DeviceStatus, DeviceUpdatedStatusType } from '@flightctl/types';
 
-import { getCurrentUpdateStage } from './system';
+import { UNAVAILABLE_UPDATE_STAGE, getCurrentUpdateStage } from './system';
 
 const buildStatus = (
   reason: string | undefined,
@@ -29,21 +29,21 @@ describe('getCurrentUpdateStage', () => {
     ['ApplyingUpdate', 'Applying'],
     ['Rebooting', 'Rebooting'],
     ['RollingBack', 'RollingBack'],
-    ['Retrying', 'unavailable'],
-    ['constructor', 'unavailable'],
-    ['toString', 'unavailable'],
-    ['__proto__', 'unavailable'],
+    ['Retrying', UNAVAILABLE_UPDATE_STAGE],
+    ['constructor', UNAVAILABLE_UPDATE_STAGE],
+    ['toString', UNAVAILABLE_UPDATE_STAGE],
+    ['__proto__', UNAVAILABLE_UPDATE_STAGE],
   ])('maps active reason %s to %s', (reason, stage) => {
     expect(getCurrentUpdateStage(buildStatus(reason))).toBe(stage);
   });
 
   it.each(['1.4.9', '1.5.0-rc1', 'dev', ''])('does not guess a forward reboot for agent %s', (version) => {
-    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe('unavailable');
+    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe(UNAVAILABLE_UPDATE_STAGE);
   });
 
   it('returns unavailable when the active condition is missing or false', () => {
     const status = buildStatus(undefined);
-    expect(getCurrentUpdateStage(status)).toBe('unavailable');
+    expect(getCurrentUpdateStage(status)).toBe(UNAVAILABLE_UPDATE_STAGE);
     status.conditions = [
       {
         type: ConditionType.DeviceUpdating,
@@ -53,7 +53,7 @@ describe('getCurrentUpdateStage', () => {
         lastTransitionTime: '2026-12-13T00:00:00Z',
       },
     ];
-    expect(getCurrentUpdateStage(status)).toBe('unavailable');
+    expect(getCurrentUpdateStage(status)).toBe(UNAVAILABLE_UPDATE_STAGE);
   });
 
   it.each([
