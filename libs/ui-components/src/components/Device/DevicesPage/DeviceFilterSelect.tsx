@@ -3,7 +3,6 @@ import { Grid, GridItem, SelectList, SelectOption } from '@patternfly/react-core
 import { DeviceUpdatedStatusType } from '@flightctl/types';
 import { type TFunction } from 'i18next';
 
-import './DeviceFilterSelect.css';
 import { useTranslation } from '../../../hooks/useTranslation';
 import FilterSelect, { FilterSelectGroup } from '../../form/FilterSelect';
 import { type FilterStatusMap, type UpdateStatus } from './types';
@@ -88,11 +87,7 @@ const DeviceStatusFilter = ({ activeStatuses, updateStatus, isFilterUpdating }: 
                         </SelectOption>
                         {key === FilterSearchParams.UpdatedStatus &&
                           statusItem.id === DeviceUpdatedStatusType.DeviceUpdatedStatusUpdating && (
-                            <div
-                              className="fctl-device-status-filter__stages"
-                              role="group"
-                              aria-label={t('Updating stages')}
-                            >
+                            <div className="pf-v6-u-ml-md" role="group" aria-label={t('Updating stages')}>
                               {stageItems.map((stageItem) => (
                                 <SelectOption
                                   onClick={() => updateStatus(FilterSearchParams.UpdateStage, stageItem.id)}

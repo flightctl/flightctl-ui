@@ -45,11 +45,9 @@ export const systemUpdateStatusOrder = getSystemUpdateStatusItems((s: string) =>
 
 export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooting' | 'RollingBack';
 export const UNAVAILABLE_UPDATE_STAGE = 'Unavailable' as const;
-export type CurrentUpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
+export type UpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
 
-export type FilterUpdateStage = CurrentUpdateStage;
-
-export const UPDATE_STAGE_FILTER_VALUES: FilterUpdateStage[] = [
+export const UPDATE_STAGE_FILTER_VALUES: UpdateStage[] = [
   'Downloading',
   'Staged',
   'Applying',
@@ -58,7 +56,7 @@ export const UPDATE_STAGE_FILTER_VALUES: FilterUpdateStage[] = [
   UNAVAILABLE_UPDATE_STAGE,
 ];
 
-export const getUpdateStageFilterItems = (t: TFunction): StatusItem<FilterUpdateStage>[] => [
+export const getUpdateStageFilterItems = (t: TFunction): StatusItem<UpdateStage>[] => [
   { id: 'Downloading', label: t('Downloading'), level: 'info' },
   { id: 'Staged', label: t('Staged'), level: 'info' },
   { id: 'Applying', label: t('Applying update'), level: 'info' },
@@ -79,7 +77,7 @@ const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
 // Remove this version guard when those agents are no longer supported or the status reports direction explicitly.
 const MIN_DIRECTIONAL_REBOOT_AGENT_VERSION = '1.5.0';
 
-export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
+export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
     return undefined;
   }

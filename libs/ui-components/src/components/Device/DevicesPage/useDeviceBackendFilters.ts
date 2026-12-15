@@ -14,7 +14,7 @@ import { useAppContext } from '../../../hooks/useAppContext';
 import { type FilterStatusMap } from './types';
 import { type FlightCtlLabel } from '../../../types/extraTypes';
 import { labelToString } from '../../../utils/labels';
-import { type FilterUpdateStage, UPDATE_STAGE_FILTER_VALUES } from '../../../utils/status/system';
+import { UPDATE_STAGE_FILTER_VALUES, type UpdateStage } from '../../../utils/status/system';
 
 const validAppStatuses = Object.values(ApplicationsSummaryStatusType) as string[];
 const validUpdatedStatuses = Object.values(DeviceUpdatedStatusType) as string[];
@@ -118,7 +118,7 @@ export const useDeviceBackendFilters = () => {
 
     searchParams.getAll(FilterSearchParams.UpdateStage).forEach((stage) => {
       if (validUpdateStages.includes(stage)) {
-        activeStatuses[FilterSearchParams.UpdateStage].push(stage as FilterUpdateStage);
+        activeStatuses[FilterSearchParams.UpdateStage].push(stage as UpdateStage);
       }
     });
 
