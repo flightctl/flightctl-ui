@@ -60,7 +60,7 @@ const StatusContent = ({ device }: StatusContentProps) => {
             isInline
           />
         }
-        statusContent={<SystemUpdateStatus updateStatus={updateStatus} />}
+        statusContent={<SystemUpdateStatus deviceStatus={device.status} />}
         level={getSystemUpdateStatusLevel(updateStatus?.status)}
       />
 

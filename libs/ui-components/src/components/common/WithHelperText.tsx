@@ -23,7 +23,6 @@ const HelperTextPopover = ({
   <Popover aria-label={ariaLabel} bodyContent={content} withFocusTrap triggerAction={triggerAction}>
     <Button
       icon={<OutlinedQuestionCircleIcon />}
-      component="a"
       isInline
       variant="plain"
       onClick={(ev) => {

@@ -1,6 +1,12 @@
 import { type TFunction } from 'react-i18next';
+import semver from 'semver';
 
-import { DeviceUpdatedStatusType as UpdatedStatus } from '@flightctl/types';
+import {
+  ConditionStatus,
+  ConditionType,
+  type DeviceStatus,
+  DeviceUpdatedStatusType as UpdatedStatus,
+} from '@flightctl/types';
 import { type StatusItem, type StatusLevel, getStatusLevelFromMap } from './common';
 
 const SYSTEM_UPDATE_STATUS_LEVELS: Record<UpdatedStatus, StatusLevel> = {
@@ -36,3 +42,43 @@ export const getSystemUpdateStatusItems = (t: TFunction): StatusItem<UpdatedStat
   },
 ];
 export const systemUpdateStatusOrder = getSystemUpdateStatusItems((s: string) => s).map((item) => item.id);
+
+export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooting' | 'RollingBack';
+export const UNAVAILABLE_UPDATE_STAGE = 'Unavailable' as const;
+export type CurrentUpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
+
+const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
+  ['Preparing', 'Downloading'],
+  ['ReadyToUpdate', 'Staged'],
+  ['ApplyingUpdate', 'Applying'],
+  ['Rebooting', 'Rebooting'],
+  ['RollingBack', 'RollingBack'],
+]);
+
+export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
+  if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
+    return undefined;
+  }
+
+  const updatingCondition = status.conditions?.find(
+    (condition) =>
+      condition.type === ConditionType.DeviceUpdating && condition.status === ConditionStatus.ConditionStatusTrue,
+  );
+  if (!updatingCondition) {
+    return UNAVAILABLE_UPDATE_STAGE;
+  }
+
+  const reason = updatingCondition.reason;
+  const stage = UPDATE_REASONS.get(reason);
+  if (stage === 'Rebooting') {
+    const agentVersion = status.systemInfo?.agentVersion;
+    const parsedVersion = agentVersion && semver.parse(agentVersion);
+    if (!parsedVersion || !(parsedVersion.major > 1 || (parsedVersion.major === 1 && parsedVersion.minor >= 5))) {
+      return UNAVAILABLE_UPDATE_STAGE;
+    }
+    const isReleaseCandidate =
+      parsedVersion.prerelease.length === 1 && /^rc[1-9]\d*$/.test(String(parsedVersion.prerelease[0]));
+    return !parsedVersion.prerelease.length || isReleaseCandidate ? stage : UNAVAILABLE_UPDATE_STAGE;
+  }
+  return stage || UNAVAILABLE_UPDATE_STAGE;
+};
