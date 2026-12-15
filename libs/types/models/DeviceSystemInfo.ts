@@ -35,6 +35,10 @@ export type DeviceSystemInfo = {
    */
   ociDeltaVersion?: string;
   /**
+   * Whether the agent supports registry configuration resources. Only true permits generated registry configuration resources. Omitted when the agent does not report support.
+   */
+  configResourcesSupported?: boolean;
+  /**
    * Whether this device can consume OCI deltas. True when the oci-delta binary is present. False when it is not. Omitted when an older agent does not report the field.
    */
   deltaEligible?: boolean;

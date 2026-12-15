@@ -1,3 +1,11 @@
 .fctl-details-page__nav {
     padding-top: 0
 }
+
+.fctl-details-page__content--narrow {
+    max-width: 800px;
+}
+
+.fctl-details-page__back-icon {
+    margin-right: var(--pf-t--global--spacer--sm);
+}

@@ -40,10 +40,16 @@ const EnrollmentRequestsPage = React.lazy(
   () => import('@flightctl/ui-components/src/components/EnrollmentRequest/EnrollmentRequestsPage'),
 );
 const ApprovalPoliciesPage = React.lazy(
-  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/ApprovalPoliciesPage'),
+  () => import('@flightctl/ui-components/src/components/ApprovalPolicy/ApprovalPoliciesPage'),
+);
+const ApprovalPolicyDetails = React.lazy(
+  () => import('@flightctl/ui-components/src/components/ApprovalPolicy/ApprovalPolicyDetails'),
 );
 const CertificatesPage = React.lazy(
-  () => import('@flightctl/ui-components/src/components/EnrollmentRequest/CertificatesPage'),
+  () => import('@flightctl/ui-components/src/components/Certificate/CertificatesPage'),
+);
+const CertificateDetails = React.lazy(
+  () => import('@flightctl/ui-components/src/components/Certificate/CertificateDetails'),
 );
 const DevicesPage = React.lazy(() => import('@flightctl/ui-components/src/components/Device/DevicesPage/DevicesPage'));
 const DeviceDetails = React.lazy(
@@ -241,11 +247,29 @@ const getAppRoutes = (t: TFunction): ExtendedRouteObject[] => [
     ),
   },
   {
+    path: '/devicemanagement/approvalpolicies/:approvalPolicyId',
+    title: t('Approval Policy Details'),
+    element: (
+      <TitledRoute title={t('Approval Policy Details')}>
+        <ApprovalPolicyDetails />
+      </TitledRoute>
+    ),
+  },
+  {
     path: '/devicemanagement/certificates',
     title: t('Certificates'),
     element: (
       <TitledRoute title={t('Certificates')}>
         <CertificatesPage />
+      </TitledRoute>
+    ),
+  },
+  {
+    path: '/devicemanagement/certificates/:certificateId',
+    title: t('Certificate Details'),
+    element: (
+      <TitledRoute title={t('Certificate Details')}>
+        <CertificateDetails />
       </TitledRoute>
     ),
   },
