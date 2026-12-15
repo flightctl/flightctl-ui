@@ -9,7 +9,7 @@ import type { DeviceUpdatedStatusType } from './DeviceUpdatedStatusType';
 export type DeviceUpdatedStatus = {
   status: DeviceUpdatedStatusType;
   /**
-   * Human readable information about the last device update transition.
+   * Human-readable detail about the current update status or last update outcome, including an available failure explanation.
    */
   info?: string;
 };

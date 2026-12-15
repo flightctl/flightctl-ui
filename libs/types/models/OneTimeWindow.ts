@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Duration } from './Duration';
+import type { TimeZone } from './TimeZone';
 /**
  * A date-specific maintenance window.
  */
@@ -16,5 +17,6 @@ export type OneTimeWindow = {
    */
   startTime: string;
   startGraceDuration: Duration;
+  timeZone?: TimeZone;
 };
 

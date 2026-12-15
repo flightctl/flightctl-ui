@@ -15,7 +15,7 @@ export type FirmwareUpdaterSpec = {
    */
   version: string;
   /**
-   * Updater-specific configuration, such as resource mappings, candidate firmware releases and their artifact sources. The closed configuration schema of the selected updater release defines every allowed field. In a fleet template, only string fields that the updater release designates as templatable may use template parameters.
+   * Updater-specific desired state and configuration. The updater defines its target model, version intent, and artifact sources. The closed configuration schema of the selected updater release defines every allowed field. In a fleet template, only string fields that the updater release designates as templatable may use template parameters.
    */
   config: Record<string, any>;
 };

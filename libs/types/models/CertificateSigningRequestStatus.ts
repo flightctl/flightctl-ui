@@ -21,7 +21,7 @@ export type CertificateSigningRequestStatus = {
    */
   certificate?: string;
   /**
-   * Conditions applied to the request. Known conditions are Approved, Denied, and Failed.
+   * Conditions applied to the request. Known conditions are Approved, Denied, and Failed. A request is Pending when none of Approved, Denied, or Failed is True. TPMVerified is an independent condition and may be present while the request is pending. Failed can coexist with Approved when signing failed after approval.
    */
   conditions: Array<Condition>;
 };
