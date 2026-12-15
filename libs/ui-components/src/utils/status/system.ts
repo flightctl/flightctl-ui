@@ -45,7 +45,25 @@ export const systemUpdateStatusOrder = getSystemUpdateStatusItems((s: string) =>
 
 export type PublicUpdateStage = 'Downloading' | 'Staged' | 'Applying' | 'Rebooting' | 'RollingBack';
 export const UNAVAILABLE_UPDATE_STAGE = 'Unavailable' as const;
-export type CurrentUpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
+export type UpdateStage = PublicUpdateStage | typeof UNAVAILABLE_UPDATE_STAGE;
+
+export const UPDATE_STAGE_FILTER_VALUES: UpdateStage[] = [
+  'Downloading',
+  'Staged',
+  'Applying',
+  'Rebooting',
+  'RollingBack',
+  UNAVAILABLE_UPDATE_STAGE,
+];
+
+export const getUpdateStageFilterItems = (t: TFunction): StatusItem<UpdateStage>[] => [
+  { id: 'Downloading', label: t('Downloading'), level: 'info' },
+  { id: 'Staged', label: t('Staged'), level: 'info' },
+  { id: 'Applying', label: t('Applying update'), level: 'info' },
+  { id: 'Rebooting', label: t('Rebooting'), level: 'info' },
+  { id: 'RollingBack', label: t('Rolling back'), level: 'info' },
+  { id: UNAVAILABLE_UPDATE_STAGE, label: t('Stage unavailable'), level: 'unknown' },
+];
 
 const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
   ['Preparing', 'Downloading'],
@@ -55,7 +73,11 @@ const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
   ['RollingBack', 'RollingBack'],
 ]);
 
-export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
+// Older agents can report bare Rebooting during a rollback, so their direction is unknown.
+// Remove this version guard when those agents are no longer supported or the status reports direction explicitly.
+const MIN_DIRECTIONAL_REBOOT_AGENT_VERSION = '1.5.0';
+
+export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
     return undefined;
   }
@@ -73,7 +95,8 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage
   if (stage === 'Rebooting') {
     const agentVersion = status.systemInfo?.agentVersion;
     const parsedVersion = agentVersion && semver.parse(agentVersion);
-    if (!parsedVersion || !(parsedVersion.major > 1 || (parsedVersion.major === 1 && parsedVersion.minor >= 5))) {
+    const releaseVersion = parsedVersion && `${parsedVersion.major}.${parsedVersion.minor}.${parsedVersion.patch}`;
+    if (!releaseVersion || semver.lt(releaseVersion, MIN_DIRECTIONAL_REBOOT_AGENT_VERSION)) {
       return UNAVAILABLE_UPDATE_STAGE;
     }
     const isReleaseCandidate =

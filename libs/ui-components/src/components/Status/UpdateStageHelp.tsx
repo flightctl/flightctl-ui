@@ -3,10 +3,10 @@ import { Stack, StackItem } from '@patternfly/react-core';
 import { type TFunction } from 'react-i18next';
 
 import { useTranslation } from '../../hooks/useTranslation';
-import { type CurrentUpdateStage, UNAVAILABLE_UPDATE_STAGE } from '../../utils/status/system';
+import { UNAVAILABLE_UPDATE_STAGE, type UpdateStage } from '../../utils/status/system';
 import StatusDisplay from './StatusDisplay';
 
-const getUpdateStageInfo = (stage: CurrentUpdateStage, t: TFunction): { label: string; description: string } => {
+const getUpdateStageInfo = (stage: UpdateStage, t: TFunction): { label: string; description: string } => {
   switch (stage) {
     case 'Downloading':
       return {
@@ -35,7 +35,7 @@ const UpdateStageHelp = ({
   message,
 }: {
   item: React.ComponentProps<typeof StatusDisplay>['item'];
-  stage: CurrentUpdateStage;
+  stage: UpdateStage;
   message?: string;
 }) => {
   const { t } = useTranslation();

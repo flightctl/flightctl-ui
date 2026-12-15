@@ -14,10 +14,12 @@ import { useAppContext } from '../../../hooks/useAppContext';
 import { type FilterStatusMap } from './types';
 import { type FlightCtlLabel } from '../../../types/extraTypes';
 import { labelToString } from '../../../utils/labels';
+import { UPDATE_STAGE_FILTER_VALUES, type UpdateStage } from '../../../utils/status/system';
 
 const validAppStatuses = Object.values(ApplicationsSummaryStatusType) as string[];
 const validUpdatedStatuses = Object.values(DeviceUpdatedStatusType) as string[];
 const validDeviceStatuses = Object.values(DeviceSummaryStatusType) as string[];
+const validUpdateStages: string[] = UPDATE_STAGE_FILTER_VALUES;
 
 const DEVICE_FILTER_PARAM_KEYS = Object.values(FilterSearchParams);
 
@@ -92,6 +94,7 @@ export const useDeviceBackendFilters = () => {
       [FilterSearchParams.AppStatus]: [],
       [FilterSearchParams.DeviceStatus]: [],
       [FilterSearchParams.UpdatedStatus]: [],
+      [FilterSearchParams.UpdateStage]: [],
     };
     const deviceStatuses = searchParams.getAll(FilterSearchParams.DeviceStatus) || [];
     deviceStatuses.forEach((status) => {
@@ -110,6 +113,12 @@ export const useDeviceBackendFilters = () => {
     updateStatuses.forEach((status) => {
       if (validUpdatedStatuses.includes(status)) {
         activeStatuses[FilterSearchParams.UpdatedStatus].push(status as DeviceUpdatedStatusType);
+      }
+    });
+
+    searchParams.getAll(FilterSearchParams.UpdateStage).forEach((stage) => {
+      if (validUpdateStages.includes(stage)) {
+        activeStatuses[FilterSearchParams.UpdateStage].push(stage as UpdateStage);
       }
     });
 
