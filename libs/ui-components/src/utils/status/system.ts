@@ -75,6 +75,10 @@ const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
   ['RollingBack', 'RollingBack'],
 ]);
 
+// Older agents can report bare Rebooting during a rollback, so their direction is unknown.
+// Remove this version guard when those agents are no longer supported or the status reports direction explicitly.
+const MIN_DIRECTIONAL_REBOOT_AGENT_VERSION = '1.5.0';
+
 export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
     return undefined;
@@ -93,7 +97,8 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage
   if (stage === 'Rebooting') {
     const agentVersion = status.systemInfo?.agentVersion;
     const parsedVersion = agentVersion && semver.parse(agentVersion);
-    if (!parsedVersion || !(parsedVersion.major > 1 || (parsedVersion.major === 1 && parsedVersion.minor >= 5))) {
+    const releaseVersion = parsedVersion && `${parsedVersion.major}.${parsedVersion.minor}.${parsedVersion.patch}`;
+    if (!releaseVersion || semver.lt(releaseVersion, MIN_DIRECTIONAL_REBOOT_AGENT_VERSION)) {
       return UNAVAILABLE_UPDATE_STAGE;
     }
     const isReleaseCandidate =
