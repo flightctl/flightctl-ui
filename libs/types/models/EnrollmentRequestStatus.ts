@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { Condition } from './Condition';
 import type { EnrollmentRequestApprovalStatus } from './EnrollmentRequestApprovalStatus';
+import type { EnrollmentRequestRejectionStatus } from './EnrollmentRequestRejectionStatus';
 /**
  * EnrollmentRequestStatus represents information about the status of a EnrollmentRequest.
  */
@@ -29,5 +30,6 @@ export type EnrollmentRequestStatus = {
    */
   conditions: Array<Condition>;
   approval?: EnrollmentRequestApprovalStatus;
+  rejection?: EnrollmentRequestRejectionStatus;
 };
 

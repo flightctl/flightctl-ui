@@ -22,6 +22,7 @@ export enum ConditionType {
   FleetRolloutInProgress = 'RolloutInProgress',
   DeviceUpdating = 'Updating',
   DeviceSpecValid = 'SpecValid',
+  DeviceAgentCompatible = 'AgentCompatible',
   DeviceMultipleOwners = 'MultipleOwners',
   DeviceLabelsSynced = 'LabelsSynced',
   DeviceDecommissioning = 'DeviceDecommissioning',

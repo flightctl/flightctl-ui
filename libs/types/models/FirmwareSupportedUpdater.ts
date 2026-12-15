@@ -19,6 +19,10 @@ export type FirmwareSupportedUpdater = {
    */
   buildDigest: string;
   /**
+   * Digest of the exact approved release descriptor reported for acquisition.
+   */
+  descriptorDigest?: string;
+  /**
    * Version of the firmware workflow protocol that the updater release implements.
    */
   protocol: number;

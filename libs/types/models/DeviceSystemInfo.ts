@@ -39,6 +39,10 @@ export type DeviceSystemInfo = {
    */
   configResourcesSupported?: boolean;
   /**
+   * Whether this device can consume schedules containing one-time maintenance windows, including per-window time zone overrides. Omitted when the agent does not report the capability.
+   */
+  oneTimeWindowsEligible?: boolean;
+  /**
    * Whether this device can consume OCI deltas. True when the oci-delta binary is present. False when it is not. Omitted when an older agent does not report the field.
    */
   deltaEligible?: boolean;

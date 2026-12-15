@@ -18,5 +18,13 @@ export type EnrollmentRequestApproval = {
    * Indicates whether the request has been approved.
    */
   approved: boolean;
+  /**
+   * Expected EnrollmentRequest resource version. Required to explicitly approve a manually rejected request; for pending requests it prevents a decision that races another decision.
+   */
+  resourceVersion?: string;
+  /**
+   * Actor-supplied reason of up to 1,024 characters, recorded in status.rejection.reason when rejecting an enrollment request. Defaults to "Manually rejected" when omitted or blank, and is only allowed when approved is false. The limit applies to the trimmed value.
+   */
+  reason?: string;
 };
 

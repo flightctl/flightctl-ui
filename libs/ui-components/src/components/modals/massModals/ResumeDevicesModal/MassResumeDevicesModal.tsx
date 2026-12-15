@@ -37,8 +37,6 @@ import { useFleets } from '../../../Fleet/useFleets';
 import ResumeAllDevicesConfirmationDialog from './ResumeAllDevicesConfirmationDialog';
 import { showSpinnerBriefly } from '../../../../utils/time';
 
-// Adds an artificial delay to make sure that the user notices the count is refreshing.
-
 type MassResumeFormValues = {
   mode: SelectionMode;
   fleetId: string;
