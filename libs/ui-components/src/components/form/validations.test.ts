@@ -5,7 +5,7 @@ import { getIn, yupToFormErrors } from 'formik';
 
 import { AppType } from '@flightctl/types';
 import { AppSpecType, type ApplicationEntry, type PortMapping, type UpdatePolicyForm } from '../../types/deviceSpec';
-import { UpdateScheduleMode } from '../../utils/time';
+import { UpdateScheduleMode } from '../../utils/updatePolicy';
 import { isDuplicatePortMapping, validApplicationsSchema, validUpdatePolicySchema } from './validations';
 
 const app = (name: string, ports: PortMapping[]): ApplicationEntry => ({

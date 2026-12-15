@@ -25,7 +25,7 @@ import { PlusCircleIcon } from '@patternfly/react-icons/dist/js/icons/plus-circl
 
 import { useTranslation } from '../../../../hooks/useTranslation';
 import useTimeZones, { type TimeZoneMap, getTimeZoneLabel } from '../../../../hooks/useTimeZones';
-import * as timeUtils from '../../../../utils/time';
+import * as policyUtils from '../../../../utils/updatePolicy';
 import { type FleetFormValues, type UpdatePolicyForm } from '../../../../types/deviceSpec';
 import { FormGroupWithHelperText } from '../../../common/WithHelperText';
 import { CheckboxFieldGroupValidation } from '../../../form/CheckboxField';
@@ -61,7 +61,7 @@ const BlockFrequencyFields = ({
     blockType === ScheduleBlockType.Download ? 'updatePolicy.downloadWeekDays' : 'updatePolicy.installWeekDays';
   const scheduleMode =
     blockType === ScheduleBlockType.Download ? updatePolicy.downloadScheduleMode : updatePolicy.installScheduleMode;
-  const isWeekly = scheduleMode === timeUtils.UpdateScheduleMode.Weekly;
+  const isWeekly = scheduleMode === policyUtils.UpdateScheduleMode.Weekly;
   const isDiffer = updatePolicy.downloadAndInstallDiffer;
   const selectedDays =
     (blockType === ScheduleBlockType.Download ? updatePolicy.downloadWeekDays : updatePolicy.installWeekDays) || [];
@@ -70,7 +70,7 @@ const BlockFrequencyFields = ({
     if (!isDiffer) {
       setFieldValue('updatePolicy.installScheduleMode', mode);
     }
-    if (mode === timeUtils.UpdateScheduleMode.Weekly && selectedDays.every(Boolean)) {
+    if (mode === policyUtils.UpdateScheduleMode.Weekly && selectedDays.every(Boolean)) {
       const cleared = [false, false, false, false, false, false, false];
       setFieldValue(weekDaysName, cleared);
       if (!isDiffer) {
@@ -97,7 +97,7 @@ const BlockFrequencyFields = ({
                 id={`${blockType}-frequency-daily`}
                 name={modeName}
                 label={t('Daily')}
-                checkedValue={timeUtils.UpdateScheduleMode.Daily}
+                checkedValue={policyUtils.UpdateScheduleMode.Daily}
                 onChangeCustom={onSelectMode}
                 isDisabled={isReadOnly}
               />
@@ -107,7 +107,7 @@ const BlockFrequencyFields = ({
                 id={`${blockType}-frequency-weekly`}
                 name={modeName}
                 label={t('Weekly')}
-                checkedValue={timeUtils.UpdateScheduleMode.Weekly}
+                checkedValue={policyUtils.UpdateScheduleMode.Weekly}
                 onChangeCustom={onSelectMode}
                 isDisabled={isReadOnly}
               />
@@ -194,25 +194,25 @@ const ScheduleBlock = ({ blockType, updatePolicy, weekDayError, isReadOnly }: Sc
       break;
   }
 
-  const selectableTimes = React.useMemo(() => timeUtils.getSelectableTimes(), []);
+  const selectableTimes = React.useMemo(() => policyUtils.getSelectableTimes(), []);
 
-  const isValidTypedItem = React.useCallback((value: string) => timeUtils.valid24HourClockRegExp.test(value), []);
+  const isValidTypedItem = React.useCallback((value: string) => policyUtils.valid24HourClockRegExp.test(value), []);
 
   const transformTypedItem = React.useCallback((time: string) => {
-    if (timeUtils.formatted24HourClockRegExp.test(time)) {
+    if (policyUtils.formatted24HourClockRegExp.test(time)) {
       return time;
     }
 
     const match = time.match(/^(\d{1,2})?:?(\d{2})?$/);
-    return match ? `${timeUtils.formatTimePart(match[1])}:${match[2]}` : timeUtils.defaultStartTime;
+    return match ? `${policyUtils.formatTimePart(match[1])}:${match[2]}` : policyUtils.defaultStartTime;
   }, []);
 
   const enableRecurringSchedule = () => {
     if (blockType === ScheduleBlockType.Download && !updatePolicy.downloadCron) {
-      void setFieldValue('updatePolicy.downloadCron', timeUtils.getDefaultUpdateCron());
+      void setFieldValue('updatePolicy.downloadCron', policyUtils.getDefaultUpdateCron());
     }
     if (blockType === ScheduleBlockType.Install && !updatePolicy.installCron) {
-      void setFieldValue('updatePolicy.installCron', timeUtils.getDefaultUpdateCron());
+      void setFieldValue('updatePolicy.installCron', policyUtils.getDefaultUpdateCron());
     }
   };
 
@@ -222,7 +222,7 @@ const ScheduleBlock = ({ blockType, updatePolicy, weekDayError, isReadOnly }: Sc
     blockType === ScheduleBlockType.Download
       ? updatePolicy.downloadStartGraceDuration
       : updatePolicy.installStartGraceDuration;
-  const derivedEnd = timeUtils.getEndTime(startsAt || timeUtils.defaultStartTime, startGraceDuration);
+  const derivedEnd = policyUtils.getEndTime(startsAt || policyUtils.defaultStartTime, startGraceDuration);
 
   return (
     <Stack hasGutter>
@@ -246,7 +246,7 @@ const ScheduleBlock = ({ blockType, updatePolicy, weekDayError, isReadOnly }: Sc
                 name={`updatePolicy.${blockType}StartsAt`}
                 label={ariaLabel}
                 placeholderText={t('Start (hh:mm)', { nsSeparator: '|' })}
-                defaultId={timeUtils.defaultStartTime}
+                defaultId={policyUtils.defaultStartTime}
                 items={selectableTimes}
                 isValidTypedItem={isValidTypedItem}
                 transformTypedItem={transformTypedItem}
@@ -277,13 +277,13 @@ const ScheduleBlock = ({ blockType, updatePolicy, weekDayError, isReadOnly }: Sc
   );
 };
 const scheduleModeChip = (mode: UpdatePolicyForm['downloadScheduleMode'], t: TFunction) =>
-  mode === timeUtils.UpdateScheduleMode.Weekly ? t('Weekly') : t('Daily');
+  mode === policyUtils.UpdateScheduleMode.Weekly ? t('Weekly') : t('Daily');
 
 /** Frequency chips for the recurring card header — avoid opaque "Mixed". */
 const recurringModeChips = (updatePolicy: UpdatePolicyForm, t: TFunction) => {
   if (
-    (updatePolicy.downloadCron && !timeUtils.isUiSupportedCron(updatePolicy.downloadCron)) ||
-    (updatePolicy.installCron && !timeUtils.isUiSupportedCron(updatePolicy.installCron))
+    (updatePolicy.downloadCron && !policyUtils.isUiSupportedCron(updatePolicy.downloadCron)) ||
+    (updatePolicy.installCron && !policyUtils.isUiSupportedCron(updatePolicy.installCron))
   ) {
     return [t('Custom')];
   }
@@ -304,7 +304,7 @@ const recurringModeChips = (updatePolicy: UpdatePolicyForm, t: TFunction) => {
 };
 
 const timezoneSummaryLabel = (timeZone: string, t: TFunction) =>
-  timeZone === timeUtils.localDeviceTimezone ? t('Device local') : timeZone;
+  timeZone === policyUtils.localDeviceTimezone ? t('Device local') : timeZone;
 
 const UnsupportedCronBlock = ({
   label,
@@ -319,7 +319,7 @@ const UnsupportedCronBlock = ({
 }) => {
   const { t } = useTranslation();
   const timeZoneLabel = getTimeZoneLabel(timeZone, t);
-  const grace = startGraceDuration && startGraceDuration !== '0s' ? startGraceDuration : undefined;
+  const grace = policyUtils.isPositiveDuration(startGraceDuration) ? startGraceDuration : undefined;
 
   return (
     <Stack hasGutter>
@@ -455,8 +455,8 @@ const RecurringScheduleCard = ({ isReadOnly }: { isReadOnly?: boolean }) => {
 
   // Without split schedules the install cron is absent by design (it shares the download one).
   const hasOnlyOneSide = updatePolicy.downloadAndInstallDiffer && hasDownload !== hasInstall;
-  const downloadUnsupported = hasDownload && !timeUtils.isUiSupportedCron(updatePolicy.downloadCron);
-  const installUnsupported = hasInstall && !timeUtils.isUiSupportedCron(updatePolicy.installCron);
+  const downloadUnsupported = hasDownload && !policyUtils.isUiSupportedCron(updatePolicy.downloadCron);
+  const installUnsupported = hasInstall && !policyUtils.isUiSupportedCron(updatePolicy.installCron);
   const hasUnsupportedCron = downloadUnsupported || installUnsupported;
   const recurringReadOnly = hasOnlyOneSide || hasUnsupportedCron;
   const timeZonesDiffer = updatePolicy.timeZonesDiffer;
@@ -638,7 +638,7 @@ const windowRequiredMessage = (t: TFunction) =>
 const hasActiveOneTimeWindow = (updatePolicy: UpdatePolicyForm) => {
   const downloadActive = (updatePolicy.downloadOneTimeWindows || []).some(
     (window) =>
-      !timeUtils.isOneTimeWindowExpired(
+      !policyUtils.isOneTimeWindowExpired(
         window.date,
         window.startsAt,
         window.startGraceDuration,
@@ -650,7 +650,7 @@ const hasActiveOneTimeWindow = (updatePolicy: UpdatePolicyForm) => {
   }
   return (updatePolicy.installOneTimeWindows || []).some(
     (window) =>
-      !timeUtils.isOneTimeWindowExpired(
+      !policyUtils.isOneTimeWindowExpired(
         window.date,
         window.startsAt,
         window.startGraceDuration,
@@ -669,7 +669,7 @@ const UpdateStepUpdatePolicy = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const [, updatePolicyMeta] = useField('updatePolicy');
   const zoneItems = useTimeZones();
 
-  const hasRecurring = timeUtils.hasRecurringSchedule(updatePolicy);
+  const hasRecurring = policyUtils.hasRecurringSchedule(updatePolicy);
   const hasWindow = hasRecurring || hasActiveOneTimeWindow(updatePolicy);
   const requiredMessage = windowRequiredMessage(t);
 
@@ -690,12 +690,12 @@ const UpdateStepUpdatePolicy = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   }, [updatePolicy.isCustomized, hasWindow, requiredMessage, updatePolicyMeta.error, setFieldError]);
 
   const addRecurring = () => {
-    const startsAt = updatePolicy.downloadStartsAt || timeUtils.defaultStartTime;
+    const startsAt = updatePolicy.downloadStartsAt || policyUtils.defaultStartTime;
     void setFieldValue('updatePolicy', {
       ...updatePolicy,
-      downloadCron: timeUtils.getDefaultUpdateCron(),
+      downloadCron: policyUtils.getDefaultUpdateCron(),
       downloadStartGraceDuration: '30m',
-      installCron: timeUtils.getDefaultUpdateCron(),
+      installCron: policyUtils.getDefaultUpdateCron(),
       installStartsAt: startsAt,
       installStartGraceDuration: '30m',
     });
@@ -704,8 +704,8 @@ const UpdateStepUpdatePolicy = ({ isReadOnly }: { isReadOnly?: boolean }) => {
   const addOneTimeWindow = () => {
     void setFieldValue('updatePolicy', {
       ...updatePolicy,
-      downloadOneTimeWindows: [...(updatePolicy.downloadOneTimeWindows || []), timeUtils.createEmptyOneTimeWindow()],
-      installOneTimeWindows: [...(updatePolicy.installOneTimeWindows || []), timeUtils.createEmptyOneTimeWindow()],
+      downloadOneTimeWindows: [...(updatePolicy.downloadOneTimeWindows || []), policyUtils.createEmptyOneTimeWindow()],
+      installOneTimeWindows: [...(updatePolicy.installOneTimeWindows || []), policyUtils.createEmptyOneTimeWindow()],
     });
   };
 

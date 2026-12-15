@@ -18,7 +18,7 @@ import {
   type VmApplication,
 } from '@flightctl/types';
 import { type FlightCtlLabel } from './extraTypes';
-import { type UpdateScheduleMode } from '../utils/time';
+import { type UpdateScheduleMode } from '../utils/updatePolicy';
 import { formatCatalogItemRef } from '../utils/catalog';
 import type { ApplicationVolumeForm } from '../utils/volumes';
 

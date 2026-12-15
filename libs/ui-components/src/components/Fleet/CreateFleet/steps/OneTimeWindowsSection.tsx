@@ -20,7 +20,7 @@ import { OutlinedClockIcon } from '@patternfly/react-icons/dist/js/icons/outline
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { type TimeZoneMap, getTimeZoneLabel } from '../../../../hooks/useTimeZones';
 import { getCalendarDateDisplay } from '../../../../utils/dates';
-import * as timeUtils from '../../../../utils/time';
+import * as policyUtils from '../../../../utils/updatePolicy';
 import { getOneTimeWindowTimeZone } from '../fleetSpecUtils';
 import { type FleetFormValues, type OneTimeWindowForm, type UpdatePolicyForm } from '../../../../types/deviceSpec';
 import { FormGroupWithHelperText } from '../../../common/WithHelperText';
@@ -35,7 +35,7 @@ const OverlapAlert = ({ config, entry }: { config: ScheduleTimeZoneConfig; entry
   if (!config.hasRecurring || !config.canAssessOverlap) {
     return null;
   }
-  const assessment = timeUtils.assessOneTimeStandingOverlap(
+  const assessment = policyUtils.assessOneTimeStandingOverlap(
     entry.window.date,
     entry.window.startsAt,
     entry.window.startGraceDuration,
@@ -49,8 +49,8 @@ const OverlapAlert = ({ config, entry }: { config: ScheduleTimeZoneConfig; entry
   const standingGrace = config.standing.startGraceDuration;
   // getEndTime wraps at 24h, so it cannot represent multi-day windows.
   const standingRange =
-    config.standing.startsAt && standingGrace && timeUtils.durationToMinutes(standingGrace) < 24 * 60
-      ? `${config.standing.startsAt}–${timeUtils.getEndTime(config.standing.startsAt, standingGrace)}`
+    config.standing.startsAt && standingGrace && policyUtils.durationToMinutes(standingGrace) < 24 * 60
+      ? `${config.standing.startsAt}–${policyUtils.getEndTime(config.standing.startsAt, standingGrace)}`
       : undefined;
 
   let bodyText = '';
@@ -110,17 +110,17 @@ const TimePair = ({
 }) => {
   const { t } = useTranslation();
   const { setFieldValue } = useFormikContext<FleetFormValues>();
-  const selectableTimes = React.useMemo(() => timeUtils.getSelectableTimes(), []);
-  const isValidTypedItem = React.useCallback((value: string) => timeUtils.valid24HourClockRegExp.test(value), []);
+  const selectableTimes = React.useMemo(() => policyUtils.getSelectableTimes(), []);
+  const isValidTypedItem = React.useCallback((value: string) => policyUtils.valid24HourClockRegExp.test(value), []);
   const transformTypedItem = React.useCallback((time: string) => {
-    if (timeUtils.formatted24HourClockRegExp.test(time)) {
+    if (policyUtils.formatted24HourClockRegExp.test(time)) {
       return time;
     }
     const match = time.match(/^(\d{1,2})?:?(\d{2})?$/);
-    return match ? `${timeUtils.formatTimePart(match[1])}:${match[2]}` : timeUtils.defaultStartTime;
+    return match ? `${policyUtils.formatTimePart(match[1])}:${match[2]}` : policyUtils.defaultStartTime;
   }, []);
 
-  const derivedEnd = timeUtils.getEndTime(startsAt || timeUtils.defaultStartTime, startGraceDuration);
+  const derivedEnd = policyUtils.getEndTime(startsAt || policyUtils.defaultStartTime, startGraceDuration);
 
   return (
     <Flex>
@@ -129,7 +129,7 @@ const TimePair = ({
           name={startName}
           label={label}
           placeholderText={t('Enter time (hh:mm)', { nsSeparator: '|' })}
-          defaultId={timeUtils.defaultStartTime}
+          defaultId={policyUtils.defaultStartTime}
           items={selectableTimes}
           isValidTypedItem={isValidTypedItem}
           transformTypedItem={transformTypedItem}
@@ -163,7 +163,7 @@ type ScheduleTimeZoneConfig = {
   hasRecurring: boolean;
   canAssessOverlap: boolean;
   timeZone: string;
-  standing: timeUtils.StandingScheduleFields;
+  standing: policyUtils.StandingScheduleFields;
 };
 
 const getScheduleTimeZoneConfig = (
@@ -181,7 +181,7 @@ const getScheduleTimeZoneConfig = (
   const timeZone = getOneTimeWindowTimeZone(updatePolicy, schedule, window);
   return {
     hasRecurring,
-    canAssessOverlap: !cron || timeUtils.isUiSupportedCron(cron),
+    canAssessOverlap: !cron || policyUtils.isUiSupportedCron(cron),
     timeZone,
     standing: {
       startsAt,
@@ -246,9 +246,9 @@ const OneTimeWindowTimeZone = ({
 
   const setOverrideLocal = () => {
     void setValues((values) => {
-      const withTimeZone = setIn(values, name, timeUtils.localDeviceTimezone) as FleetFormValues;
+      const withTimeZone = setIn(values, name, policyUtils.localDeviceTimezone) as FleetFormValues;
       return mirrorName
-        ? (setIn(withTimeZone, mirrorName, timeUtils.localDeviceTimezone) as FleetFormValues)
+        ? (setIn(withTimeZone, mirrorName, policyUtils.localDeviceTimezone) as FleetFormValues)
         : withTimeZone;
     });
   };
@@ -292,7 +292,7 @@ const OneTimeWindowTimeZone = ({
             <div className="fctl-policy-timezone__zone-select">
               <FormSelectTypeahead
                 name={value === undefined && mirrorValue !== undefined && mirrorName ? mirrorName : name}
-                defaultId={timeUtils.localDeviceTimezone}
+                defaultId={policyUtils.localDeviceTimezone}
                 items={zoneItems}
                 label={label || t('Timezone')}
                 placeholderText={t('Select a timezone')}
@@ -356,7 +356,7 @@ const OneTimeWindowCard = ({
       const downloadTimeZone = getOneTimeWindowTimeZone(updatePolicy, 'download', downloadEntry.window);
       const installTimeZone = getOneTimeWindowTimeZone(updatePolicy, 'install', installEntry.window);
       // Local cannot override a different schedule timezone, so prefer the other side's concrete timezone.
-      const sharedTimeZone = downloadTimeZone === timeUtils.localDeviceTimezone ? installTimeZone : downloadTimeZone;
+      const sharedTimeZone = downloadTimeZone === policyUtils.localDeviceTimezone ? installTimeZone : downloadTimeZone;
       const downloadTimeZoneOverride = sharedTimeZone === updatePolicy.downloadTimeZone ? undefined : sharedTimeZone;
       const installTimeZoneOverride = sharedTimeZone === updatePolicy.installTimeZone ? undefined : sharedTimeZone;
       const downloadPrefix = getWindowFieldPrefix(downloadEntry);
@@ -563,7 +563,7 @@ const OneTimeWindowsSection = ({ zoneItems, isReadOnly }: { zoneItems: TimeZoneM
   schedules.forEach((schedule) => {
     getScheduleWindows(updatePolicy, schedule).forEach((window, index) => {
       if (
-        !timeUtils.isOneTimeWindowExpired(
+        !policyUtils.isOneTimeWindowExpired(
           window.date,
           window.startsAt,
           window.startGraceDuration,
@@ -576,7 +576,7 @@ const OneTimeWindowsSection = ({ zoneItems, isReadOnly }: { zoneItems: TimeZoneM
     });
   });
 
-  const windowGroups = timeUtils.groupOneTimeWindowEntries(entries);
+  const windowGroups = policyUtils.groupOneTimeWindowEntries(entries);
 
   const removeWindows = (items: RemovableWindow[]) => {
     let downloadOneTimeWindows = updatePolicy.downloadOneTimeWindows || [];
@@ -602,7 +602,7 @@ const OneTimeWindowsSection = ({ zoneItems, isReadOnly }: { zoneItems: TimeZoneM
 
   const timezoneLabel = (window: OneTimeWindowForm, schedule: OneTimeWindowSchedule) => {
     const timeZone = getOneTimeWindowTimeZone(updatePolicy, schedule, window);
-    const label = timeZone === timeUtils.localDeviceTimezone ? t('Device local') : timeZone;
+    const label = timeZone === policyUtils.localDeviceTimezone ? t('Device local') : timeZone;
     return window.timeZone ? label : t('{{ tz }} (from schedule)', { tz: label });
   };
 
@@ -620,7 +620,7 @@ const OneTimeWindowsSection = ({ zoneItems, isReadOnly }: { zoneItems: TimeZoneM
 
       {schedules.map((schedule) => {
         const expiredWindows = getScheduleWindows(updatePolicy, schedule).filter((window) =>
-          timeUtils.isOneTimeWindowExpired(
+          policyUtils.isOneTimeWindowExpired(
             window.date,
             window.startsAt,
             window.startGraceDuration,
@@ -639,7 +639,9 @@ const OneTimeWindowsSection = ({ zoneItems, isReadOnly }: { zoneItems: TimeZoneM
             </summary>
             <ul className="fctl-one-time-windows__past-list">
               {expiredWindows.map((window) => {
-                const grace = timeUtils.hasGrace(window.startGraceDuration) && window.startGraceDuration;
+                const grace = policyUtils.isPositiveDuration(window.startGraceDuration)
+                  ? window.startGraceDuration
+                  : undefined;
                 return (
                   <li key={window.id} className="fctl-one-time-windows__expired">
                     <span>

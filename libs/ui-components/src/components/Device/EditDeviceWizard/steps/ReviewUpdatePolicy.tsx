@@ -21,7 +21,12 @@ import { useTranslation } from '../../../../hooks/useTranslation';
 import { getCalendarDateDisplay } from '../../../../utils/dates';
 import LabelsView from '../../../common/LabelsView';
 import { getDownloadPolicyText, getInstallPolicyText } from '../../../Fleet/CreateFleet/fleetSpecUtils';
-import { groupOneTimeWindowEntries, hasRecurringSchedule, localDeviceTimezone } from '../../../../utils/time';
+import {
+  groupOneTimeWindowEntries,
+  hasRecurringSchedule,
+  isPositiveDuration,
+  localDeviceTimezone,
+} from '../../../../utils/updatePolicy';
 import { getTimeZoneLabel } from '../../../../hooks/useTimeZones';
 
 export const ReviewRolloutPolicy = ({ rolloutPolicy }: { rolloutPolicy: RolloutPolicyForm }) => {
@@ -81,11 +86,11 @@ type ReviewOneTimeEntry = {
 const formatOneTimeWindowText = (window: OneTimeWindowForm, t: TFunction) => {
   const date = getCalendarDateDisplay(window.date);
   const start = window.startsAt;
-  const hasGrace = Boolean(window.startGraceDuration && window.startGraceDuration !== '0s');
+  const showGrace = isPositiveDuration(window.startGraceDuration);
   // Only append a timezone when the window overrides the schedule; inherited TZs are omitted.
   if (window.timeZone) {
     const timeZone = window.timeZone === localDeviceTimezone ? t('Device local') : window.timeZone;
-    return hasGrace
+    return showGrace
       ? t('{{ date }} from {{ start }} ({{ timeZone }}), grace {{ grace }}', {
           date,
           start,
@@ -94,7 +99,7 @@ const formatOneTimeWindowText = (window: OneTimeWindowForm, t: TFunction) => {
         })
       : t('{{ date }} from {{ start }} ({{ timeZone }})', { date, start, timeZone });
   }
-  return hasGrace
+  return showGrace
     ? t('{{ date }} from {{ start }}, grace {{ grace }}', {
         date,
         start,

@@ -37,7 +37,7 @@ import {
   isUiSupportedCron,
   localDeviceTimezone,
   schedulesAreEqual,
-} from '../time';
+} from '../updatePolicy';
 
 export const appendJSONPatch = <V = unknown>({
   patches,
@@ -159,7 +159,7 @@ const toApiDisruptionBudget = (disruptionValues: DisruptionBudgetForm) => {
 const ROLLOUT_POLICY_PATH = '/spec/rolloutPolicy';
 const DELTA_GENERATION_PATH = `${ROLLOUT_POLICY_PATH}/deltaGeneration`;
 
-const toApiTimeZone = (timeZone: string) => (timeZone === localDeviceTimezone ? undefined : timeZone);
+const toApiTimeZone = (timeZone: string) => (!timeZone || timeZone === localDeviceTimezone ? undefined : timeZone);
 
 const formHasSchedules = (form: Required<UpdatePolicyForm>) =>
   hasRecurringSchedule(form) ||
@@ -204,7 +204,7 @@ const toApiRecurring = (
       : cron || '';
   return {
     at,
-    startGraceDuration: startGraceDuration || '0s',
+    startGraceDuration,
   };
 };
 

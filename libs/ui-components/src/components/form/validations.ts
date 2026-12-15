@@ -39,9 +39,9 @@ import {
   UpdateScheduleMode,
   hasRecurringSchedule,
   isOneTimeWindowExpired,
+  isPositiveDuration,
   isUiSupportedCron,
-  isValidDuration,
-} from '../../utils/time';
+} from '../../utils/updatePolicy';
 import { VM_PORT_PROTOCOLS, loadYamlDocument, parseVmCloudInitUserData } from '../../utils/vmApplications';
 
 const SYSTEMD_PATTERNS_REGEXP =
@@ -1298,6 +1298,15 @@ export const validFleetRolloutPolicySchema = (t: TFunction) => {
     });
 };
 
+const validPositiveDuration = (t: TFunction) =>
+  Yup.string()
+    .test(
+      'valid-duration',
+      t('Duration must be a positive number followed by a unit ("s", "m", or "h")'),
+      (value) => !value || isPositiveDuration(value),
+    )
+    .required(t('Start grace duration is required'));
+
 const requiredDownloadStart = (t: TFunction) =>
   Yup.string().when(
     ['isCustomized', 'downloadAndInstallDiffer', 'downloadCron'],
@@ -1336,13 +1345,7 @@ const requiredStartGraceDuration = (t: TFunction, schedule: 'download' | 'instal
     if (!applies || !cron) {
       return Yup.string();
     }
-    return Yup.string()
-      .required(t('Start grace duration is required'))
-      .test(
-        'valid-duration',
-        t('Duration must be a number followed by a unit ("s", "m", or "h")'),
-        (value) => !value || isValidDuration(value),
-      );
+    return validPositiveDuration(t);
   });
 
 const validDeltaGenerationDuration = (t: TFunction) =>
@@ -1398,6 +1401,10 @@ const updateWeekDaysSchema = (t: TFunction) =>
       },
     );
 
+// Timezone is always optional; when ommited the "Device local" default applies.
+// And since the timeZone selector accepts only valid timezones, the type check validation is enough.
+const timeZoneSchema = Yup.string();
+
 const oneTimeWindowSchema = (t: TFunction) =>
   Yup.object().shape({
     id: Yup.string().required(),
@@ -1407,18 +1414,8 @@ const oneTimeWindowSchema = (t: TFunction) =>
     startsAt: Yup.string()
       .required(t('Select a start time'))
       .matches(TIME_VALUE_REGEXP, t('Time must be in hh:mm with 24-hour format', { nsSeparator: '|' })),
-    startGraceDuration: Yup.string()
-      .required(t('Start grace duration is required'))
-      .test(
-        'valid-duration',
-        t('Duration must be a number followed by a unit ("s", "m", or "h")'),
-        (value) => !value || isValidDuration(value),
-      ),
-    timeZone: Yup.string().test(
-      'timezone-override',
-      t('Select a timezone'),
-      (value) => value === undefined || Boolean(value),
-    ),
+    startGraceDuration: validPositiveDuration(t),
+    timeZone: timeZoneSchema,
   });
 
 export const validUpdatePolicySchema = (t: TFunction) => {
@@ -1431,28 +1428,12 @@ export const validUpdatePolicySchema = (t: TFunction) => {
       downloadStartGraceDuration: requiredStartGraceDuration(t, 'download'),
       downloadScheduleMode: Yup.string().oneOf([UpdateScheduleMode.Weekly, UpdateScheduleMode.Daily]).required(),
       downloadWeekDays: updateWeekDaysSchema(t),
-      downloadTimeZone: Yup.string().when(
-        ['isCustomized', 'downloadCron', 'downloadOneTimeWindows'],
-        ([isCustomized, downloadCron, downloadOneTimeWindows]) => {
-          const hasOneTimeWindows = ((downloadOneTimeWindows as unknown[] | undefined) || []).length > 0;
-          return isCustomized && !isUiSupportedCron(downloadCron as string) && (downloadCron || hasOneTimeWindows)
-            ? Yup.string().required(t('Select the timezone for downloading updates'))
-            : Yup.string();
-        },
-      ),
+      downloadTimeZone: timeZoneSchema,
       installStartsAt: requiredInstallStart(t),
       installStartGraceDuration: requiredStartGraceDuration(t, 'install'),
       installScheduleMode: Yup.string().oneOf([UpdateScheduleMode.Weekly, UpdateScheduleMode.Daily]).required(),
       installWeekDays: updateWeekDaysSchema(t),
-      installTimeZone: Yup.string().when(
-        ['isCustomized', 'installCron', 'installOneTimeWindows'],
-        ([isCustomized, installCron, installOneTimeWindows]) => {
-          const hasOneTimeWindows = ((installOneTimeWindows as unknown[] | undefined) || []).length > 0;
-          return isCustomized && !isUiSupportedCron(installCron as string) && (installCron || hasOneTimeWindows)
-            ? Yup.string().required(t('Select the timezone for installing updates'))
-            : Yup.string();
-        },
-      ),
+      installTimeZone: timeZoneSchema,
       downloadOneTimeWindows: Yup.array().of(oneTimeWindowSchema(t)).default([]),
       installOneTimeWindows: Yup.array().of(oneTimeWindowSchema(t)).default([]),
     })

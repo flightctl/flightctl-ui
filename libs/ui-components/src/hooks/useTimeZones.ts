@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { useTranslation } from './useTranslation';
-import { localDeviceTimezone } from '../utils/time';
+import { localDeviceTimezone } from '../utils/updatePolicy';
 import type { TFunction } from 'i18next';
 
 export type TimeZoneMap = Record<string, string>;

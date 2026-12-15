@@ -2,7 +2,7 @@ import { type TFunction } from 'i18next';
 import * as Yup from 'yup';
 import { ApiVersion, type Fleet, type PatchRequest } from '@flightctl/types';
 import { toAPILabel } from '../../../utils/labels';
-import { hasRecurringSchedule } from '../../../utils/time';
+import { hasRecurringSchedule } from '../../../utils/updatePolicy';
 import {
   systemdUnitListValidationSchema,
   validApplicationsSchema,

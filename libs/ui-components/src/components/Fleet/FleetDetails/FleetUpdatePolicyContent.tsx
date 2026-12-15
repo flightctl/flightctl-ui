@@ -30,7 +30,7 @@ import { type OneTimeWindowForm, type UpdatePolicyForm } from '../../../types/de
 import { getCalendarDateDisplay } from '../../../utils/dates';
 import LabelWithHelperText from '../../common/WithHelperText';
 import { getOneTimeWindowTimeZone, getUpdatePolicyValues } from '../CreateFleet/fleetSpecUtils';
-import * as timeUtils from '../../../utils/time';
+import * as policyUtils from '../../../utils/updatePolicy';
 
 import './FleetUpdatePolicyContent.css';
 
@@ -138,7 +138,7 @@ const ScheduleFields = ({
       <DescriptionListGroup>
         <DescriptionListTerm>{t('Time')}</DescriptionListTerm>
         <DescriptionListDescription>
-          {timeUtils.hasGrace(grace)
+          {policyUtils.isPositiveDuration(grace)
             ? t('{{ start }}, start grace: {{ grace }}', { start: startsAt, grace })
             : startsAt}
         </DescriptionListDescription>
@@ -168,7 +168,7 @@ const CronFields = ({ cron, grace, timeZone }: { cron: string; grace?: string; t
         <DescriptionListTerm>{t('Cron')}</DescriptionListTerm>
         <DescriptionListDescription>
           <code>{cron}</code>
-          {timeUtils.hasGrace(grace) && <>{`, ${t('start grace')}: ${grace}`}</>}
+          {policyUtils.isPositiveDuration(grace) && <>{`, ${t('start grace')}: ${grace}`}</>}
         </DescriptionListDescription>
       </DescriptionListGroup>
       <DescriptionListGroup>
@@ -215,8 +215,8 @@ const getRecurringSides = (updatePolicy: UpdatePolicyForm): RecurringSide[] => {
 
 const SideChip = ({ side }: { side: RecurringSide }) => {
   const { t } = useTranslation();
-  return timeUtils.isUiSupportedCron(side.cron) ? (
-    <FrequencyLabel isWeekly={side.scheduleMode === timeUtils.UpdateScheduleMode.Weekly} />
+  return policyUtils.isUiSupportedCron(side.cron) ? (
+    <FrequencyLabel isWeekly={side.scheduleMode === policyUtils.UpdateScheduleMode.Weekly} />
   ) : (
     <Label isCompact color="purple">
       {t('Custom')}
@@ -226,7 +226,7 @@ const SideChip = ({ side }: { side: RecurringSide }) => {
 
 const SideFields = ({ side, updatePolicy }: { side: RecurringSide; updatePolicy: UpdatePolicyForm }) => {
   const { t } = useTranslation();
-  if (!timeUtils.isUiSupportedCron(side.cron)) {
+  if (!policyUtils.isUiSupportedCron(side.cron)) {
     return (
       <CronFields cron={side.cron} grace={side.startGraceDuration} timeZone={getTimeZoneLabel(side.timeZone, t)} />
     );
@@ -234,12 +234,12 @@ const SideFields = ({ side, updatePolicy }: { side: RecurringSide; updatePolicy:
   return (
     <ScheduleFields
       days={
-        side.scheduleMode === timeUtils.UpdateScheduleMode.Weekly
+        side.scheduleMode === policyUtils.UpdateScheduleMode.Weekly
           ? weekdayShortLabels(side.weekDays, t) || '-'
           : undefined
       }
       startsAt={
-        updatePolicy[side.key === 'install' ? 'installStartsAt' : 'downloadStartsAt'] || timeUtils.defaultStartTime
+        updatePolicy[side.key === 'install' ? 'installStartsAt' : 'downloadStartsAt'] || policyUtils.defaultStartTime
       }
       grace={side.startGraceDuration}
       timeZone={getTimeZoneLabel(side.timeZone, t)}
@@ -315,7 +315,7 @@ type WindowEntry = { schedule: 'download' | 'install'; window: OneTimeWindowForm
 const OneTimeSideFields = ({ window, timeZone }: { window: OneTimeWindowForm; timeZone: string }) => {
   const { t } = useTranslation();
 
-  const hasGrace = timeUtils.hasGrace(window.startGraceDuration);
+  const hasGrace = policyUtils.isPositiveDuration(window.startGraceDuration);
   return (
     <DescriptionList isHorizontal isCompact termWidth="12ch" className="fctl-fleet-update-policy__fields">
       <DescriptionListGroup>
@@ -421,7 +421,7 @@ const FleetUpdatePolicyContent = ({ fleet }: { fleet: Fleet }) => {
   ];
   const activeEntries = entries.filter(
     (entry) =>
-      !timeUtils.isOneTimeWindowExpired(
+      !policyUtils.isOneTimeWindowExpired(
         entry.window.date,
         entry.window.startsAt,
         entry.window.startGraceDuration,
@@ -429,7 +429,7 @@ const FleetUpdatePolicyContent = ({ fleet }: { fleet: Fleet }) => {
       ),
   );
   const expiredEntries = entries.filter((entry) =>
-    timeUtils.isOneTimeWindowExpired(
+    policyUtils.isOneTimeWindowExpired(
       entry.window.date,
       entry.window.startsAt,
       entry.window.startGraceDuration,
@@ -437,8 +437,8 @@ const FleetUpdatePolicyContent = ({ fleet }: { fleet: Fleet }) => {
     ),
   );
 
-  const windowGroups = timeUtils.groupOneTimeWindowEntries(activeEntries);
-  const hasRecurring = timeUtils.hasRecurringSchedule(updatePolicy);
+  const windowGroups = policyUtils.groupOneTimeWindowEntries(activeEntries);
+  const hasRecurring = policyUtils.hasRecurringSchedule(updatePolicy);
   const hasActive = hasRecurring || activeEntries.length > 0;
   const showExpiredSection = showExpired && expiredEntries.length > 0;
   const hasVisibleContent = hasActive || showExpiredSection;
@@ -509,7 +509,7 @@ const FleetUpdatePolicyContent = ({ fleet }: { fleet: Fleet }) => {
                     <ul className="fctl-fleet-update-policy__expired-list">
                       {expiredEntries.map((entry) => {
                         const { startsAt, startGraceDuration } = entry.window;
-                        const hasGrace = timeUtils.hasGrace(startGraceDuration);
+                        const hasGrace = policyUtils.isPositiveDuration(startGraceDuration);
                         return (
                           <li key={entry.window.id}>
                             {getCalendarDateDisplay(entry.window.date)} ·{' '}

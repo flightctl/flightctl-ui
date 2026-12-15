@@ -19,7 +19,7 @@ import {
   type UpdatePolicyForm,
 } from './../../../types/deviceSpec';
 import { fromAPILabel } from '../../../utils/labels';
-import * as timeUtils from '../../../utils/time';
+import * as policyUtils from '../../../utils/updatePolicy';
 
 export const DEFAULT_BACKEND_UPDATE_TIMEOUT_MINUTES = 1140; // 24h, expressed in minutes
 const DEFAULT_BACKEND_SUCCESS_THRESHOLD_PERCENTAGE = '90%';
@@ -53,7 +53,7 @@ export const getRolloutPolicyValues = (fleetSpec?: FleetSpec): RolloutPolicyForm
   return {
     isCustomized: batches.length > 0,
     batches: batches.length ? batches : [getEmptyInitializedBatch()],
-    updateTimeout: timeUtils.durationToMinutes(updateTimeout),
+    updateTimeout: policyUtils.durationToMinutes(updateTimeout),
   };
 };
 
@@ -93,19 +93,19 @@ export const getUpdatePolicyValues = (updateSpec?: DeviceUpdatePolicySpec): Upda
   const downloadCron = downloadSchedule?.at;
   const installCron = installSchedule?.at;
 
-  const downloadStartsAt = timeUtils.getTime(downloadCron);
-  const installStartsAt = timeUtils.getTime(installCron);
+  const downloadStartsAt = policyUtils.getTime(downloadCron);
+  const installStartsAt = policyUtils.getTime(installCron);
 
-  const downloadWeekDays = timeUtils.getWeekDays(downloadCron);
-  const installWeekDays = timeUtils.getWeekDays(installCron);
+  const downloadWeekDays = policyUtils.getWeekDays(downloadCron);
+  const installWeekDays = policyUtils.getWeekDays(installCron);
 
   const downloadStartGraceDuration = downloadSchedule?.startGraceDuration;
   const installStartGraceDuration = installCron ? installSchedule?.startGraceDuration : downloadStartGraceDuration;
 
   const hasRecurring = Boolean(downloadCron || installCron);
-  const downloadTimeZone = downloadSchedule?.timeZone || timeUtils.localDeviceTimezone;
+  const downloadTimeZone = downloadSchedule?.timeZone || policyUtils.localDeviceTimezone;
   const installTimeZone = installSchedule
-    ? installSchedule.timeZone || timeUtils.localDeviceTimezone
+    ? installSchedule.timeZone || policyUtils.localDeviceTimezone
     : downloadTimeZone;
 
   const downloadOneTimeWindows = toOneTimeWindowForms('download', downloadSchedule?.oneTimeWindows);
@@ -115,7 +115,7 @@ export const getUpdatePolicyValues = (updateSpec?: DeviceUpdatePolicySpec): Upda
     downloadCron !== installCron ||
     (Boolean(downloadCron) &&
       Boolean(installCron) &&
-      (downloadStartGraceDuration || '0s') !== (installSchedule?.startGraceDuration || '0s'));
+      downloadStartGraceDuration !== installSchedule?.startGraceDuration);
 
   return {
     isCustomized: hasRecurring || downloadOneTimeWindows.length > 0 || installOneTimeWindows.length > 0,
@@ -125,15 +125,15 @@ export const getUpdatePolicyValues = (updateSpec?: DeviceUpdatePolicySpec): Upda
     downloadStartGraceDuration,
     downloadWeekDays: downloadWeekDays.selectedDays,
     downloadScheduleMode: downloadWeekDays.allSelected
-      ? timeUtils.UpdateScheduleMode.Daily
-      : timeUtils.UpdateScheduleMode.Weekly,
+      ? policyUtils.UpdateScheduleMode.Daily
+      : policyUtils.UpdateScheduleMode.Weekly,
     downloadTimeZone,
     installStartsAt,
     installStartGraceDuration,
     installWeekDays: installWeekDays.selectedDays,
     installScheduleMode: installWeekDays.allSelected
-      ? timeUtils.UpdateScheduleMode.Daily
-      : timeUtils.UpdateScheduleMode.Weekly,
+      ? policyUtils.UpdateScheduleMode.Daily
+      : policyUtils.UpdateScheduleMode.Weekly,
     installTimeZone,
     downloadCron,
     installCron,
@@ -143,11 +143,11 @@ export const getUpdatePolicyValues = (updateSpec?: DeviceUpdatePolicySpec): Upda
 };
 
 export const getDownloadPolicyText = (updatePolicy: UpdatePolicyForm, t: TFunction): string => {
-  if (updatePolicy.downloadCron && !timeUtils.isUiSupportedCron(updatePolicy.downloadCron)) {
+  if (updatePolicy.downloadCron && !policyUtils.isUiSupportedCron(updatePolicy.downloadCron)) {
     return t('Custom cron: {{ cron }}', { cron: updatePolicy.downloadCron });
   }
   const startsAt = updatePolicy.downloadStartsAt;
-  return timeUtils.getScheduleUpdateText(
+  return policyUtils.getScheduleUpdateText(
     {
       startsAt,
       scheduleMode: updatePolicy.downloadScheduleMode,
@@ -159,11 +159,11 @@ export const getDownloadPolicyText = (updatePolicy: UpdatePolicyForm, t: TFuncti
 };
 
 export const getInstallPolicyText = (updatePolicy: UpdatePolicyForm, t: TFunction): string => {
-  if (updatePolicy.installCron && !timeUtils.isUiSupportedCron(updatePolicy.installCron)) {
+  if (updatePolicy.installCron && !policyUtils.isUiSupportedCron(updatePolicy.installCron)) {
     return t('Custom cron: {{ cron }}', { cron: updatePolicy.installCron });
   }
   const startsAt = updatePolicy.installStartsAt;
-  return timeUtils.getScheduleUpdateText(
+  return policyUtils.getScheduleUpdateText(
     {
       startsAt,
       scheduleMode: updatePolicy.installScheduleMode,

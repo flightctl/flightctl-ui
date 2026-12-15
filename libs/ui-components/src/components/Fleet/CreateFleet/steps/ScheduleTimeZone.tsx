@@ -4,7 +4,7 @@ import { useField } from 'formik';
 
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { type TimeZoneMap, getTimeZoneLabel } from '../../../../hooks/useTimeZones';
-import * as timeUtils from '../../../../utils/time';
+import * as policyUtils from '../../../../utils/updatePolicy';
 import { DefaultHelperText } from '../../../form/FieldHelperText';
 import FormSelectTypeahead from '../../../form/FormSelectTypeahead';
 
@@ -59,7 +59,7 @@ const ScheduleTimeZone = ({ zoneItems, blockType, label, helperText, idSuffix }:
       <div className="fctl-policy-timezone__zone-select">
         <FormSelectTypeahead
           name={fieldName}
-          defaultId={timeUtils.localDeviceTimezone}
+          defaultId={policyUtils.localDeviceTimezone}
           items={zoneItems}
           label={label || t('Timezone')}
           placeholderText={t('Select a timezone')}
