@@ -37,9 +37,16 @@ describe('getCurrentUpdateStage', () => {
     expect(getCurrentUpdateStage(buildStatus(reason))).toBe(stage);
   });
 
-  it.each(['1.4.9', '1.5.0-rc1', 'dev', ''])('does not guess a forward reboot for agent %s', (version) => {
-    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe(UNAVAILABLE_UPDATE_STAGE);
+  it.each(['1.5.0-rc1', 'v1.5.1-rc2'])('shows Rebooting for release candidate agent %s', (version) => {
+    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe('Rebooting');
   });
+
+  it.each(['1.4.9', '1.5.0-beta1', '1.5.0-dev', 'dev', ''])(
+    'does not guess a forward reboot for agent %s',
+    (version) => {
+      expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe(UNAVAILABLE_UPDATE_STAGE);
+    },
+  );
 
   it('returns unavailable when the active condition is missing or false', () => {
     const status = buildStatus(undefined);

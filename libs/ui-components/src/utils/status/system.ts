@@ -73,9 +73,12 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): CurrentUpdateStage
   if (stage === 'Rebooting') {
     const agentVersion = status.systemInfo?.agentVersion;
     const parsedVersion = agentVersion && semver.parse(agentVersion);
-    return parsedVersion && !parsedVersion.prerelease.length && semver.gte(parsedVersion, '1.5.0')
-      ? stage
-      : UNAVAILABLE_UPDATE_STAGE;
+    if (!parsedVersion || !(parsedVersion.major > 1 || (parsedVersion.major === 1 && parsedVersion.minor >= 5))) {
+      return UNAVAILABLE_UPDATE_STAGE;
+    }
+    const isReleaseCandidate =
+      parsedVersion.prerelease.length === 1 && /^rc[1-9]\d*$/.test(String(parsedVersion.prerelease[0]));
+    return !parsedVersion.prerelease.length || isReleaseCandidate ? stage : UNAVAILABLE_UPDATE_STAGE;
   }
   return stage || UNAVAILABLE_UPDATE_STAGE;
 };
