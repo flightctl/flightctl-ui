@@ -1,5 +1,4 @@
 import { type TFunction } from 'react-i18next';
-import semver from 'semver';
 
 import {
   ConditionStatus,
@@ -75,7 +74,6 @@ const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
 
 // Older agents can report bare Rebooting during a rollback, so their direction is unknown.
 // Remove this version guard when those agents are no longer supported or the status reports direction explicitly.
-const MIN_DIRECTIONAL_REBOOT_AGENT_VERSION = '1.5.0';
 
 export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
@@ -93,15 +91,8 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | unde
   const reason = updatingCondition.reason;
   const stage = UPDATE_REASONS.get(reason);
   if (stage === 'Rebooting') {
-    const agentVersion = status.systemInfo?.agentVersion;
-    const parsedVersion = agentVersion && semver.parse(agentVersion);
-    const releaseVersion = parsedVersion && `${parsedVersion.major}.${parsedVersion.minor}.${parsedVersion.patch}`;
-    if (!releaseVersion || semver.lt(releaseVersion, MIN_DIRECTIONAL_REBOOT_AGENT_VERSION)) {
-      return UNAVAILABLE_UPDATE_STAGE;
-    }
-    const isReleaseCandidate =
-      parsedVersion.prerelease.length === 1 && /^rc[1-9]\d*$/.test(String(parsedVersion.prerelease[0]));
-    return !parsedVersion.prerelease.length || isReleaseCandidate ? stage : UNAVAILABLE_UPDATE_STAGE;
+    // Older agents can report Rebooting during rollback; trust the reported contract, not the version string.
+    return status.systemInfo?.rebootDirectionSupported === true ? stage : UNAVAILABLE_UPDATE_STAGE;
   }
   return stage || UNAVAILABLE_UPDATE_STAGE;
 };
