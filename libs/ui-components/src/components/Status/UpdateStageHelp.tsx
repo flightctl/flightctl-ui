@@ -45,7 +45,7 @@ const UpdateStageHelp = ({
       <StackItem>{description}</StackItem>
       {message && (
         <StackItem>
-          <strong>{t('Device report')}:</strong> {message}
+          <strong>{t('Update details')}:</strong> {message}
         </StackItem>
       )}
     </Stack>

@@ -6,11 +6,11 @@ import { UNAVAILABLE_UPDATE_STAGE, getCurrentUpdateStage } from './system';
 const buildStatus = (
   reason: string | undefined,
   updatedStatus: DeviceUpdatedStatusType = DeviceUpdatedStatusType.DeviceUpdatedStatusUpdating,
-  agentVersion = '1.5.0',
+  rebootDirectionSupported: boolean | null = true,
 ): DeviceStatus =>
   ({
     updated: { status: updatedStatus },
-    systemInfo: { agentVersion },
+    systemInfo: { rebootDirectionSupported: rebootDirectionSupported ?? undefined },
     conditions: reason
       ? [
           {
@@ -37,16 +37,13 @@ describe('getCurrentUpdateStage', () => {
     expect(getCurrentUpdateStage(buildStatus(reason))).toBe(stage);
   });
 
-  it.each(['1.5.0-rc1', 'v1.5.1-rc2'])('shows Rebooting for release candidate agent %s', (version) => {
-    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe('Rebooting');
+  it('shows Rebooting when the agent reports direction support', () => {
+    expect(getCurrentUpdateStage(buildStatus('Rebooting'))).toBe('Rebooting');
   });
 
-  it.each(['1.4.9', '1.5.0-beta1', '1.5.0-dev', 'dev', ''])(
-    'does not guess a forward reboot for agent %s',
-    (version) => {
-      expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, version))).toBe(UNAVAILABLE_UPDATE_STAGE);
-    },
-  );
+  it.each([null, false])('does not guess a forward reboot without reported support: %s', (supported) => {
+    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, supported))).toBe(UNAVAILABLE_UPDATE_STAGE);
+  });
 
   it('returns unavailable when the active condition is missing or false', () => {
     const status = buildStatus(undefined);
