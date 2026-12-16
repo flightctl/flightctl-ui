@@ -72,9 +72,6 @@ const UPDATE_REASONS = new Map<string, PublicUpdateStage>([
   ['RollingBack', 'RollingBack'],
 ]);
 
-// Older agents can report bare Rebooting during a rollback, so their direction is unknown.
-// Remove this version guard when those agents are no longer supported or the status reports direction explicitly.
-
 export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | undefined => {
   if (status?.updated?.status !== UpdatedStatus.DeviceUpdatedStatusUpdating) {
     return undefined;
@@ -91,7 +88,7 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | unde
   const reason = updatingCondition.reason;
   const stage = UPDATE_REASONS.get(reason);
   if (stage === 'Rebooting') {
-    // Older agents can report Rebooting during rollback; trust the reported contract, not the version string.
+    // A bare Rebooting reason is ambiguous without the reported direction capability.
     return status.systemInfo?.rebootDirectionSupported === true ? stage : UNAVAILABLE_UPDATE_STAGE;
   }
   return stage || UNAVAILABLE_UPDATE_STAGE;
