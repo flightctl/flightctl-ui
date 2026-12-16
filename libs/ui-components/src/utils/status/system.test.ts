@@ -6,11 +6,9 @@ import { UNAVAILABLE_UPDATE_STAGE, getCurrentUpdateStage } from './system';
 const buildStatus = (
   reason: string | undefined,
   updatedStatus: DeviceUpdatedStatusType = DeviceUpdatedStatusType.DeviceUpdatedStatusUpdating,
-  rebootDirectionSupported: boolean | null = true,
 ): DeviceStatus =>
   ({
     updated: { status: updatedStatus },
-    systemInfo: { rebootDirectionSupported: rebootDirectionSupported ?? undefined },
     conditions: reason
       ? [
           {
@@ -37,12 +35,8 @@ describe('getCurrentUpdateStage', () => {
     expect(getCurrentUpdateStage(buildStatus(reason))).toBe(stage);
   });
 
-  it('shows Rebooting when the agent reports direction support', () => {
+  it('shows Rebooting from the existing reason', () => {
     expect(getCurrentUpdateStage(buildStatus('Rebooting'))).toBe('Rebooting');
-  });
-
-  it.each([null, false])('does not guess a forward reboot without reported support: %s', (supported) => {
-    expect(getCurrentUpdateStage(buildStatus('Rebooting', undefined, supported))).toBe(UNAVAILABLE_UPDATE_STAGE);
   });
 
   it('returns unavailable when the active condition is missing or false', () => {

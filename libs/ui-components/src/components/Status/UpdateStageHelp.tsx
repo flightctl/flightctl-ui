@@ -18,7 +18,7 @@ const getUpdateStageInfo = (stage: UpdateStage, t: TFunction): { label: string; 
     case 'Applying':
       return { label: t('Applying update'), description: t('The device is applying the update.') };
     case 'Rebooting':
-      return { label: t('Rebooting'), description: t('The device is restarting to continue the update.') };
+      return { label: t('Rebooting'), description: t('The device is restarting during an update or rollback.') };
     case 'RollingBack':
       return { label: t('Rolling back'), description: t('The device is reverting the update.') };
     case UNAVAILABLE_UPDATE_STAGE:

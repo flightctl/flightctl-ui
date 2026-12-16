@@ -39,10 +39,6 @@ export type DeviceSystemInfo = {
    */
   configResourcesSupported?: boolean;
   /**
-   * Whether the agent reports RollingBack throughout a rollback reboot, allowing Rebooting to identify a forward update reboot. Omitted when the agent does not report this capability.
-   */
-  rebootDirectionSupported?: boolean;
-  /**
    * Whether this device can consume schedules containing one-time maintenance windows. Omitted when the agent does not report the capability.
    */
   oneTimeWindowsEligible?: boolean;

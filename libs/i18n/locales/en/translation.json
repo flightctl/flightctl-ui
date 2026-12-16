@@ -2296,7 +2296,7 @@
   "The device is applying the update.": "The device is applying the update.",
   "The device is bound to a fleet, and its OS image status could not be determined.": "The device is bound to a fleet, and its OS image status could not be determined.",
   "The device is preparing the update and may be retrieving update content.": "The device is preparing the update and may be retrieving update content.",
-  "The device is restarting to continue the update.": "The device is restarting to continue the update.",
+  "The device is restarting during an update or rollback.": "The device is restarting during an update or rollback.",
   "The device is reverting the update.": "The device is reverting the update.",
   "The device is updating, but its current stage cannot be confirmed.": "The device is updating, but its current stage cannot be confirmed.",
   "The device will be bound to a fleet. As a result, its configurations cannot be edited directly.": "The device will be bound to a fleet. As a result, its configurations cannot be edited directly.",
