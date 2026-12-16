@@ -31,6 +31,7 @@
       "EnrollmentRequestsPage": "./src/components/EnrollmentRequests/EnrollmentRequestsPage.tsx",
       "ApprovalPoliciesPage": "./src/components/EnrollmentRequests/ApprovalPoliciesPage.tsx",
       "ApprovalPolicyDetailsPage": "./src/components/EnrollmentRequests/ApprovalPolicyDetailsPage.tsx",
+      "ApprovalPolicyWizardPage": "./src/components/EnrollmentRequests/ApprovalPolicyWizardPage.tsx",
       "CertificatesPage": "./src/components/EnrollmentRequests/CertificatesPage.tsx",
       "CertificateDetailsPage": "./src/components/EnrollmentRequests/CertificateDetailsPage.tsx",
       "appContext": "./src/components/AppContext/AppContext.tsx",

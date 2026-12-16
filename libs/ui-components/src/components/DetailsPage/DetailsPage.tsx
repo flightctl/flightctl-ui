@@ -96,7 +96,11 @@ const DetailsPage = ({
             {backLinkLabel}
           </Link>
         </PageSection>
-        <PageSection hasBodyWrapper={false} {...sectionProps}>
+        <PageSection
+          hasBodyWrapper={false}
+          {...sectionProps}
+          className={`${sectionProps.className} fctl-details-page__content--narrow`}
+        >
           <Split hasGutter>
             <SplitItem isFilled>
               <Title

@@ -3,7 +3,7 @@ import * as React from 'react';
 import { type EnrollmentApprovalPolicy, type EnrollmentApprovalPolicyList } from '@flightctl/types';
 
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
-import { type PaginationDetails, useTablePagination } from '../../hooks/useTablePagination';
+import { type PaginationDetails, shouldResetToFirstPage, useTablePagination } from '../../hooks/useTablePagination';
 import { PAGE_SIZE } from '../../constants';
 
 const getApprovalPoliciesEndpoint = (nextContinue?: string) => {
@@ -30,11 +30,23 @@ export const useApprovalPolicies = (): [
 
   const endpoint = getApprovalPoliciesEndpoint(nextContinue);
 
+  // The last policy on a later page may be deleted: an empty page means going back to the first one
+  const handlePageFetched = React.useCallback(
+    (data: EnrollmentApprovalPolicyList) => {
+      if (shouldResetToFirstPage(data.items.length, currentPage)) {
+        setCurrentPage(1);
+        return;
+      }
+      onPageFetched(data);
+    },
+    [currentPage, setCurrentPage, onPageFetched],
+  );
+
   const [policyList, isLoading, error, refetch, updating] = useFetchPeriodically<EnrollmentApprovalPolicyList>(
     {
       endpoint,
     },
-    onPageFetched,
+    handlePageFetched,
   );
 
   const pagination = React.useMemo(

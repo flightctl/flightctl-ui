@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type TFunction } from 'i18next';
 import {
+  Alert,
   CardBody,
   CardTitle,
   DescriptionList,
@@ -31,7 +32,7 @@ import { usePermissionsContext } from '../common/PermissionsContext';
 import CertificateExpiry from './CertificateExpiry';
 import CertificateStatusLabel from './CertificateStatusLabel';
 import UsedByPoliciesDisplay from './UsedByPoliciesDisplay';
-import { useAllApprovalPolicies } from '../ApprovalPolicy/useAllApprovalPolicies';
+import { useCertificatePolicies } from './useCertificatePolicies';
 
 const getRequestedValidityText = (t: TFunction, expirationSeconds: number | undefined): string => {
   if (expirationSeconds == null) {
@@ -51,7 +52,7 @@ const CertificateDetails = () => {
   const [csr, isLoading, error] = useFetchPeriodically<CertificateSigningRequest>({
     endpoint: `certificatesigningrequests/${certificateId}`,
   });
-  const [policies, policiesLoading, policiesError] = useAllApprovalPolicies(canListPolicies);
+  const [policies, policiesLoading, policiesError] = useCertificatePolicies([certificateId], canListPolicies);
 
   const usedByPoliciesState = React.useMemo(() => {
     const map = buildCertificatePolicyNamesMap(policies);
@@ -89,6 +90,18 @@ const CertificateDetails = () => {
       >
         {csr && (
           <Stack hasGutter>
+            {revocation && (
+              <StackItem>
+                <Alert isInline isLiveRegion variant="warning" title={t('Certificate revoked')}>
+                  {t(
+                    'New onboarding requests using this certificate are blocked. Pending requests using it were rejected. Previously onboarded devices remain in Your devices.',
+                  )}{' '}
+                  {revocation.flaggingCompletedAt
+                    ? t('Devices were flagged on {{time}}.', { time: getDateDisplay(revocation.flaggingCompletedAt) })
+                    : t('Device flagging is in progress.')}
+                </Alert>
+              </StackItem>
+            )}
             <StackItem>
               <DetailsPageCard>
                 <CardTitle>{t('Certificate details')}</CardTitle>
@@ -112,61 +125,18 @@ const CertificateDetails = () => {
                         <UsedByPoliciesDisplay state={usedByPoliciesState} />
                       </DescriptionListDescription>
                     </DescriptionListGroup>
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>{t('Issued')}</DescriptionListTerm>
-                      <DescriptionListDescription>
-                        {csr.status?.issuedAt ? getDateDisplay(csr.status.issuedAt) : 'N/A'}
-                      </DescriptionListDescription>
-                    </DescriptionListGroup>
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>{t('Signer')}</DescriptionListTerm>
-                      <DescriptionListDescription>{csr.spec.signerName}</DescriptionListDescription>
-                    </DescriptionListGroup>
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>{t('Requested by')}</DescriptionListTerm>
-                      <DescriptionListDescription>{csr.spec.username || 'N/A'}</DescriptionListDescription>
-                    </DescriptionListGroup>
-                    <DescriptionListGroup>
-                      <DescriptionListTerm>{t('Created')}</DescriptionListTerm>
-                      <DescriptionListDescription>
-                        {getDateDisplay(csr.metadata.creationTimestamp || '')}
-                      </DescriptionListDescription>
-                    </DescriptionListGroup>
+                    {revocation && (
+                      <DescriptionListGroup>
+                        <DescriptionListTerm>{t('Reason for revocation')}</DescriptionListTerm>
+                        <DescriptionListDescription style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                          {revocation.reason || t('No reason recorded')}
+                        </DescriptionListDescription>
+                      </DescriptionListGroup>
+                    )}
                   </DescriptionList>
                 </CardBody>
               </DetailsPageCard>
             </StackItem>
-            {revocation && (
-              <StackItem>
-                <DetailsPageCard>
-                  <CardTitle>{t('Revocation')}</CardTitle>
-                  <CardBody>
-                    <DescriptionList columnModifier={{ default: '2Col' }}>
-                      <DescriptionListGroup>
-                        <DescriptionListTerm>{t('Revoked at')}</DescriptionListTerm>
-                        <DescriptionListDescription>{getDateDisplay(revocation.revokedAt)}</DescriptionListDescription>
-                      </DescriptionListGroup>
-                      <DescriptionListGroup>
-                        <DescriptionListTerm>{t('Revoked by')}</DescriptionListTerm>
-                        <DescriptionListDescription>{revocation.revokedBy}</DescriptionListDescription>
-                      </DescriptionListGroup>
-                      <DescriptionListGroup>
-                        <DescriptionListTerm>{t('Reason')}</DescriptionListTerm>
-                        <DescriptionListDescription>{revocation.reason}</DescriptionListDescription>
-                      </DescriptionListGroup>
-                      <DescriptionListGroup>
-                        <DescriptionListTerm>{t('Device flagging')}</DescriptionListTerm>
-                        <DescriptionListDescription aria-live="polite">
-                          {revocation.flaggingCompletedAt
-                            ? t('Completed at {{time}}', { time: getDateDisplay(revocation.flaggingCompletedAt) })
-                            : t('In progress')}
-                        </DescriptionListDescription>
-                      </DescriptionListGroup>
-                    </DescriptionList>
-                  </CardBody>
-                </DetailsPageCard>
-              </StackItem>
-            )}
           </Stack>
         )}
       </DetailsPage>

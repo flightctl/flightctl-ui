@@ -18,7 +18,7 @@ const CertificatesPage = () => {
         <StackItem className="pf-v6-u-pt-lg">
           <Content component="p">
             {t(
-              'Devices use certificates to request onboarding. To match onboarding requests automatically, associate a certificate with an approval policy.',
+              'Devices use certificates to request onboarding. To approve matching requests automatically, associate a certificate with an approval policy.',
             )}
           </Content>
         </StackItem>

@@ -13,18 +13,6 @@ export enum CertificateSigningRequestDisplayStatus {
   Unknown = 'Unknown',
 }
 
-/**
- * Default enrollment signer name. The backend can override this via
- * `ca.deviceEnrollmentSignerName`; we match the default plus the legacy shorthand
- * the API normalizes on create.
- */
-export const ENROLLMENT_SIGNER_NAME = 'flightctl.io/enrollment';
-
-const ENROLLMENT_SIGNER_NAMES = new Set([ENROLLMENT_SIGNER_NAME, 'enrollment']);
-
-export const isEnrollmentCertificate = (csr: CertificateSigningRequest): boolean =>
-  ENROLLMENT_SIGNER_NAMES.has(csr.spec.signerName);
-
 /** Client-side threshold for the "Expires soon" badge; not an API field. */
 export const CERTIFICATE_EXPIRES_SOON_DAYS = 30;
 
@@ -85,10 +73,10 @@ export const getCertificateStatusKey = (
     return CertificateSigningRequestDisplayStatus.Failed;
   }
 
-  // Approved is not enough: the certificate must actually have been issued. `issuedAt` is unknown
-  // for historical issuance, so an issued `certificate` also counts.
-  const isIssued = !!csr.status?.issuedAt || !!csr.status?.certificate;
-  if (hasTrueCondition(csr, ConditionType.CertificateSigningRequestApproved) && isIssued) {
+  // Approved is not enough: the certificate must have been issued, and Active is only claimed when the
+  // issuance time is known. Without `issuedAt` (certificates issued before it was recorded, not backfilled)
+  // the expiry cannot be derived, so an expired certificate could not be told apart: report Unknown.
+  if (hasTrueCondition(csr, ConditionType.CertificateSigningRequestApproved) && !!csr.status?.issuedAt) {
     return CertificateSigningRequestDisplayStatus.Active;
   }
 
@@ -148,8 +136,5 @@ export const getCertificateExpiryText = (
     return t('{{date}} (expired)', { date: dateText });
   }
 
-  if (remainingDays === 1) {
-    return t('{{date}} (1 day remaining)', { date: dateText });
-  }
-  return t('{{date}} ({{days}} days remaining)', { date: dateText, days: remainingDays });
+  return t('{{date}} ({{count}} days remaining)', { date: dateText, count: remainingDays });
 };
