@@ -7,7 +7,7 @@ import {
   type DeviceTextFilterKey,
   FilterSearchParams,
   deviceFeatureFiltersToSearchParams,
-  isValidCveIdFilterValue,
+  isValidDeviceTextFilterValue,
   parseDeviceFeatureFilters,
 } from '../../../utils/status/devices';
 import { useAppContext } from '../../../hooks/useAppContext';
@@ -72,8 +72,7 @@ export const useDeviceBackendFilters = () => {
     const out: Partial<Record<DeviceTextFilterKey, string>> = {};
     for (const key of DEVICE_TEXT_FILTER_KEYS) {
       const v = searchParams.get(key) || '';
-      const isValid = key === FilterSearchParams.CveId ? isValidCveIdFilterValue(v) : Boolean(v);
-      if (isValid) {
+      if (isValidDeviceTextFilterValue(key, v)) {
         out[key] = v;
       }
     }

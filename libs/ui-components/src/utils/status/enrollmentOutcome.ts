@@ -1,7 +1,12 @@
 import { type TFunction } from 'i18next';
 import { type Condition, ConditionStatus, ConditionType, type EnrollmentRequest } from '@flightctl/types';
 
-import { EnrollmentRequestStatus, getApprovalStatus } from './enrollmentRequest';
+import {
+  ENROLLMENT_CREDENTIAL_REVOKED_REASON,
+  EnrollmentRequestStatus,
+  getApprovalStatus,
+  getDeniedCondition,
+} from './enrollmentRequest';
 
 const findCondition = (er: EnrollmentRequest, type: ConditionType): Condition | undefined =>
   er.status?.conditions?.find((condition) => condition.type === type);
@@ -126,7 +131,10 @@ export const getDecisionLabel = (t: TFunction, er: EnrollmentRequest): string =>
     case EnrollmentRequestStatus.Approved:
       return getApprovalMethod(er) === 'automatic' ? t('Automatically approved') : t('Manually approved');
     case EnrollmentRequestStatus.Denied:
-      return t('Manually rejected');
+      // Revoking a certificate denies its pending requests: nobody rejected them by hand
+      return getDeniedCondition(er)?.reason === ENROLLMENT_CREDENTIAL_REVOKED_REASON
+        ? t('Rejected (certificate revoked)')
+        : t('Manually rejected');
     case EnrollmentRequestStatus.Pending: {
       const condition = findCondition(er, ConditionType.EnrollmentRequestAutoApprovalPending);
       if (!condition || condition.status !== ConditionStatus.ConditionStatusTrue) {

@@ -193,4 +193,9 @@ describe('getDecisionLabel', () => {
     );
     expect(getDecisionLabel(t, rejected)).toBe('Manually rejected');
   });
+
+  it('does not label a request denied by a certificate revocation as manually rejected', () => {
+    const revoked = buildEr([condition(ConditionType.CertificateSigningRequestDenied, 'EnrollmentCredentialRevoked')]);
+    expect(getDecisionLabel(t, revoked)).toBe('Rejected (certificate revoked)');
+  });
 });

@@ -34,7 +34,7 @@ import { commonQueries as queries } from '../../../utils/query';
 import { MAX_TOTAL_SEARCH_RESULTS, getEmptyFleetSearch, getSearchResultsCount } from '../../../utils/search';
 import { labelToString, stringToLabel } from '../../../utils/labels';
 import {
-  DEVICE_TEXT_FILTER_KEYS,
+  DEVICE_SEARCH_FILTER_KEYS,
   type DeviceFilterTypes,
   type DeviceTextFilterKey,
   FilterSearchParams,
@@ -444,7 +444,7 @@ const DeviceToolbarFilter = ({
                   <SelectOption id={FilterSearchParams.Label} value={FilterSearchParams.Label}>
                     {t('Labels and fleets')}
                   </SelectOption>
-                  {DEVICE_TEXT_FILTER_KEYS.map((key) => (
+                  {DEVICE_SEARCH_FILTER_KEYS.map((key) => (
                     <SelectOption key={key} id={key} value={key}>
                       {getDeviceFilterLabel(t, key)}
                     </SelectOption>
