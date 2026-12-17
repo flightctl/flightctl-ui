@@ -33,6 +33,24 @@ export const getDerivedExpiry = (csr: CertificateSigningRequest): Date | undefin
   return new Date(issuedMs + expirationSeconds * 1000);
 };
 
+/** End of the policy's auto-approval window: issuance time plus the window days. */
+export const getIssuanceWindowEnd = (
+  csr: CertificateSigningRequest,
+  windowDays: number | null | undefined,
+): Date | undefined => {
+  const issuedAt = csr.status?.issuedAt;
+  if (!issuedAt || windowDays == null) {
+    return undefined;
+  }
+  const issued = new Date(issuedAt);
+  if (Number.isNaN(issued.getTime())) {
+    return undefined;
+  }
+  const end = new Date(issued.getTime());
+  end.setUTCDate(end.getUTCDate() + windowDays);
+  return end;
+};
+
 export const getCertificateRemainingDays = (expiry: Date | undefined, now: Date = new Date()): number | undefined => {
   if (!expiry) {
     return undefined;
@@ -116,25 +134,48 @@ export const getCertificateStatusItems = (t: TFunction): StatusItem<CertificateS
   },
 ];
 
-export const getCertificateExpiryText = (
+/**
+ * A date followed by the days left until it, for example "Dec 17, 2027 (365 days remaining)".
+ * Once the date has passed, "(expired)" is shown for a certificate expiry and "(ended)" for a window end.
+ */
+export const getDateWithRemainingDaysText = (
   t: TFunction,
-  csr: CertificateSigningRequest,
+  date: Date | undefined,
+  kind: 'expiry' | 'windowEnd',
   now: Date = new Date(),
 ): string => {
-  const expiry = getDerivedExpiry(csr);
-  if (!expiry) {
+  if (!date) {
     return 'N/A';
   }
 
-  const dateText = getDateNoTimeDisplay(expiry.toISOString());
-  const remainingDays = getCertificateRemainingDays(expiry, now);
+  const dateText = getDateNoTimeDisplay(date.toISOString());
+  const remainingDays = getCertificateRemainingDays(date, now);
   if (remainingDays == null) {
     return dateText;
   }
 
   if (remainingDays <= 0) {
-    return t('{{date}} (expired)', { date: dateText });
+    return kind === 'expiry' ? t('{{date}} (expired)', { date: dateText }) : t('{{date}} (ended)', { date: dateText });
   }
 
   return t('{{date}} ({{count}} days remaining)', { date: dateText, count: remainingDays });
+};
+
+export const getCertificateExpiryText = (
+  t: TFunction,
+  csr: CertificateSigningRequest,
+  now: Date = new Date(),
+): string => getDateWithRemainingDaysText(t, getDerivedExpiry(csr), 'expiry', now);
+
+/**
+ * Longest auto-approval window, in whole days, that does not go past the certificate expiry.
+ * Undefined when the issuance time or the expiry is unknown.
+ */
+export const getMaxApprovalWindowDays = (csr: CertificateSigningRequest): number | undefined => {
+  const issuedAt = csr.status?.issuedAt;
+  const expiry = getDerivedExpiry(csr);
+  if (!issuedAt || !expiry) {
+    return undefined;
+  }
+  return Math.floor((expiry.getTime() - new Date(issuedAt).getTime()) / MS_PER_DAY);
 };

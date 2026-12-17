@@ -13,7 +13,10 @@ import {
   getCertificateRemainingDays,
   getCertificateStatusItems,
   getCertificateStatusKey,
+  getDateWithRemainingDaysText,
   getDerivedExpiry,
+  getIssuanceWindowEnd,
+  getMaxApprovalWindowDays,
   isCertificateExpiresSoon,
 } from './certificateSigningRequest';
 
@@ -220,5 +223,70 @@ describe('getCertificateStatusItems', () => {
     const items = getCertificateStatusItems(t);
     expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Active)?.label).toBe('Active');
     expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Expired)?.level).toBe('warning');
+  });
+});
+
+describe('getIssuanceWindowEnd', () => {
+  const csr = (issuedAt?: string) =>
+    ({
+      apiVersion: ApiVersion.ApiVersionV1beta1,
+      kind: 'CertificateSigningRequest',
+      metadata: { name: 'cert' },
+      spec: { request: '', signerName: 'flightctl.io/enrollment', expirationSeconds: 86400 * 365 },
+      status: issuedAt ? { issuedAt } : undefined,
+    }) as CertificateSigningRequest;
+
+  it('adds the window days to the issuance time', () => {
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), 30)?.toISOString()).toBe('2026-01-31T00:00:00.000Z');
+  });
+
+  it('is independent from the certificate expiry', () => {
+    const expiry = getDerivedExpiry(csr('2026-01-01T00:00:00Z'));
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), 30)?.getTime()).not.toBe(expiry?.getTime());
+  });
+
+  it('is undefined without a window or an issuance time', () => {
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), null)).toBeUndefined();
+    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), undefined)).toBeUndefined();
+    expect(getIssuanceWindowEnd(csr(), 30)).toBeUndefined();
+  });
+});
+
+describe('getDateWithRemainingDaysText', () => {
+  const now = new Date('2026-11-08T00:00:00Z');
+
+  it('returns N/A without a date', () => {
+    expect(getDateWithRemainingDaysText(t, undefined, 'windowEnd', now)).toBe('N/A');
+  });
+
+  it('shows the days remaining until a future date', () => {
+    expect(getDateWithRemainingDaysText(t, new Date('2026-11-18T00:00:00Z'), 'windowEnd', now)).toContain(
+      '(10 days remaining)',
+    );
+  });
+
+  it('says a past window end has ended and a past expiry has expired', () => {
+    const past = new Date('2026-11-01T00:00:00Z');
+    expect(getDateWithRemainingDaysText(t, past, 'windowEnd', now)).toContain('(ended)');
+    expect(getDateWithRemainingDaysText(t, past, 'expiry', now)).toContain('(expired)');
+  });
+});
+
+describe('getMaxApprovalWindowDays', () => {
+  it('is the number of whole days between issuance and expiry', () => {
+    expect(
+      getMaxApprovalWindowDays(buildCsr({ issuedAt: '2026-01-01T00:00:00Z', expirationSeconds: 365 * 24 * 60 * 60 })),
+    ).toBe(365);
+  });
+
+  it('rounds a partial last day down, so the window never passes the expiry', () => {
+    expect(
+      getMaxApprovalWindowDays(buildCsr({ issuedAt: '2026-01-01T00:00:00Z', expirationSeconds: 36 * 60 * 60 })),
+    ).toBe(1);
+  });
+
+  it('is undefined when the issuance time or the expiry is unknown', () => {
+    expect(getMaxApprovalWindowDays(buildCsr({ expirationSeconds: 3600 }))).toBeUndefined();
+    expect(getMaxApprovalWindowDays(buildCsr({ issuedAt: '2026-01-01T00:00:00Z' }))).toBeUndefined();
   });
 });

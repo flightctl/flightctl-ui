@@ -15,6 +15,8 @@ import { useFormikContext } from 'formik';
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { getErrorMessage } from '../../../../utils/error';
 import { ReviewCard, ReviewLabelSection } from '../../../Device/EditDeviceWizard/ReviewStepSections';
+import CertificateTimeline from '../CertificateTimeline';
+import { useSelectedCertificate } from '../useSelectedCertificate';
 import { type ApprovalPolicyFormValues } from '../utils';
 
 export const reviewStepId = 'review';
@@ -22,6 +24,7 @@ export const reviewStepId = 'review';
 const ReviewStep = ({ error }: { error?: unknown }) => {
   const { t } = useTranslation();
   const { values } = useFormikContext<ApprovalPolicyFormValues>();
+  const certificate = useSelectedCertificate(values.certificateName);
 
   return (
     <Stack hasGutter>
@@ -64,6 +67,25 @@ const ReviewStep = ({ error }: { error?: unknown }) => {
               {values.allowedIncomingLabels.length > 0 ? values.allowedIncomingLabels.join(', ') : t('None')}
             </DescriptionListDescription>
           </DescriptionListGroup>
+        </DescriptionList>
+      </ReviewCard>
+      <ReviewCard title={t('Limits')}>
+        <DescriptionList isHorizontal isCompact>
+          <DescriptionListGroup>
+            <DescriptionListTerm>{t('Approval limit')}</DescriptionListTerm>
+            <DescriptionListDescription>
+              {values.approvalLimit === '' ? t('Unlimited') : values.approvalLimit}
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+          <DescriptionListGroup>
+            <DescriptionListTerm>{t('Auto-approval window')}</DescriptionListTerm>
+            <DescriptionListDescription>
+              {values.autoApprovalWindowDays === ''
+                ? t('No window')
+                : t('{{count}} days after certificate issuance', { count: values.autoApprovalWindowDays })}
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+          <CertificateTimeline certificate={certificate} windowDays={values.autoApprovalWindowDays} />
         </DescriptionList>
       </ReviewCard>
       {error ? (

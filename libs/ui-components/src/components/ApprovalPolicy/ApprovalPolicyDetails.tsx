@@ -33,9 +33,12 @@ import { Link, ROUTE, useNavigate } from '../../hooks/useNavigate';
 import { useTranslation } from '../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { getErrorMessage } from '../../utils/error';
+import { getApprovalsAvailable } from '../../utils/status/enrollmentApprovalPolicy';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import ApprovalLimitDisplay from './ApprovalLimitDisplay';
 import ApprovalPolicyStatusLabel from './ApprovalPolicyStatusLabel';
+import CertificateTimeline from './ApprovalPolicyWizard/CertificateTimeline';
+import { useSelectedCertificate } from './ApprovalPolicyWizard/useSelectedCertificate';
 import { useApprovalPolicyActions } from './useApprovalPolicyActions';
 
 const getAutoApprovalWindowText = (t: TFunction, autoApprovalWindowDays: number | null | undefined): string => {
@@ -56,6 +59,7 @@ const ApprovalPolicyDetails = () => {
     endpoint: `enrollmentapprovalpolicies/${approvalPolicyId}`,
   });
   const { canEdit, canDelete, setEnabled, deletePolicy } = useApprovalPolicyActions();
+  const certificate = useSelectedCertificate(policy?.spec.certificateName || '');
   const [actionError, setActionError] = React.useState<unknown>();
   const { checkPermissions } = usePermissionsContext();
   const [canGetCertificate] = checkPermissions([{ kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST, verb: VERB.GET }]);
@@ -203,11 +207,25 @@ const ApprovalPolicyDetails = () => {
                       </DescriptionListDescription>
                     </DescriptionListGroup>
                     <DescriptionListGroup>
+                      <DescriptionListTerm>{t('Enrollment count')}</DescriptionListTerm>
+                      <DescriptionListDescription data-testid="approval-policy-enrollment-count">
+                        {policy.status?.enrollmentCount ?? 0}
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
+                      <DescriptionListTerm>{t('Approvals available')}</DescriptionListTerm>
+                      <DescriptionListDescription data-testid="approval-policy-approvals-available">
+                        {getApprovalsAvailable(policy.status?.enrollmentCount ?? 0, policy.spec.approvalLimit) ??
+                          t('Unlimited')}
+                      </DescriptionListDescription>
+                    </DescriptionListGroup>
+                    <DescriptionListGroup>
                       <DescriptionListTerm>{t('Auto-approval window')}</DescriptionListTerm>
                       <DescriptionListDescription>
                         {getAutoApprovalWindowText(t, policy.spec.autoApprovalWindowDays)}
                       </DescriptionListDescription>
                     </DescriptionListGroup>
+                    <CertificateTimeline certificate={certificate} windowDays={policy.spec.autoApprovalWindowDays} />
                     <DescriptionListGroup>
                       <DescriptionListTerm>{t('Decision behavior')}</DescriptionListTerm>
                       <DescriptionListDescription>
