@@ -285,6 +285,14 @@
     "type": "console.page/route",
     "properties": {
       "exact": true,
+      "path": ["/edge/enrollmentkeys/generate"],
+      "component": { "$codeRef": "EnrollmentKeyGeneratorPage" }
+    }
+  },
+  {
+    "type": "console.page/route",
+    "properties": {
+      "exact": true,
       "path": ["/edge/approvalpolicies/:approvalPolicyId"],
       "component": { "$codeRef": "ApprovalPolicyDetailsPage" }
     }
