@@ -20,7 +20,7 @@ jobs:
     outputs:
       image_tags: ${{ steps.get-tags.outputs.image_tags }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
