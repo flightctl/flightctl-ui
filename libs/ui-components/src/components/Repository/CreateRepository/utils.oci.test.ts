@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiVersion, OciRepoSpec, RepoSpecType, type Repository } from '@flightctl/types';
 
 import {
+  getDefaultDevicePullAccess,
   getInitValues,
   getOciPlacementModeFromSpec,
   getOciRepoDisplayPath,
@@ -36,6 +37,7 @@ const getOciFormValues = (ociConfigOverrides?: Partial<DefinedOciConfig>): Repos
     registry: testRegistry,
     scheme: OciRepoSpec.scheme.HTTPS,
     accessMode: OciRepoSpec.accessMode.READ_WRITE,
+    devicePullAccess: false,
     baseImages: [],
     deltaStorageTarget: true,
     placementMode: OciPlacementMode.Registry,
@@ -45,7 +47,7 @@ const getOciFormValues = (ociConfigOverrides?: Partial<DefinedOciConfig>): Repos
   },
 });
 
-const existingDeltaRepository = (): Repository => ({
+const existingDeltaRepository = (specOverrides?: Partial<OciRepoSpec>): Repository => ({
   apiVersion: ApiVersion.ApiVersionV1beta1,
   kind: 'Repository',
   metadata: { name: 'delta-repo' },
@@ -55,6 +57,7 @@ const existingDeltaRepository = (): Repository => ({
     accessMode: OciRepoSpec.accessMode.READ_WRITE,
     deltaStorageTarget: true,
     repository: testRepo,
+    ...specOverrides,
   },
 });
 
@@ -234,5 +237,55 @@ describe('OCI repository utils', () => {
     });
     const schema = repositorySchema(t, undefined)(values);
     await expect(schema.validate(values)).rejects.toThrow('The following tags are not valid');
+  });
+
+  describe('device delivery', () => {
+    it('defaults device delivery by access mode', () => {
+      expect(getDefaultDevicePullAccess(OciRepoSpec.accessMode.READ)).toBe(true);
+      expect(getDefaultDevicePullAccess(OciRepoSpec.accessMode.READ_WRITE)).toBe(false);
+    });
+
+    it('initializes create values with the access mode delivery default', () => {
+      const readValues = getInitValues({ options: { allowedRepoTypes: [RepoSpecType.RepoSpecTypeOci] } });
+      expect(readValues.ociConfig?.devicePullAccess).toBe(true);
+
+      const writeValues = getInitValues({
+        options: { allowedRepoTypes: [RepoSpecType.RepoSpecTypeOci], writeAccessOnly: true },
+      });
+      expect(writeValues.ociConfig?.devicePullAccess).toBe(false);
+    });
+
+    it('submits the delivery choice explicitly for either access mode', () => {
+      expect(
+        getRepository(getOciFormValues({ accessMode: OciRepoSpec.accessMode.READ, devicePullAccess: true })).spec,
+      ).toMatchObject({ devicePullAccess: true });
+      expect(
+        getRepository(getOciFormValues({ accessMode: OciRepoSpec.accessMode.READ, devicePullAccess: false })).spec,
+      ).toMatchObject({ devicePullAccess: false });
+      expect(getRepository(getOciFormValues({ devicePullAccess: true })).spec).toMatchObject({
+        devicePullAccess: true,
+      });
+      expect(getRepository(getOciFormValues()).spec).toMatchObject({ devicePullAccess: false });
+    });
+
+    it('shows the stored delivery value when editing', () => {
+      expect(
+        getInitValues({ repository: existingDeltaRepository({ devicePullAccess: true }) }).ociConfig?.devicePullAccess,
+      ).toBe(true);
+      expect(
+        getInitValues({ repository: existingDeltaRepository({ devicePullAccess: false }) }).ociConfig?.devicePullAccess,
+      ).toBe(false);
+      expect(getInitValues({ repository: existingDeltaRepository() }).ociConfig?.devicePullAccess).toBe(false);
+    });
+
+    it('keeps delivery out of non-OCI payloads', () => {
+      const gitValues: RepositoryFormValues = {
+        ...getOciFormValues(),
+        repoType: RepoSpecType.RepoSpecTypeGit,
+        url: 'https://example.com/repo',
+        ociConfig: undefined,
+      };
+      expect(getRepository(gitValues).spec).not.toHaveProperty('devicePullAccess');
+    });
   });
 });
