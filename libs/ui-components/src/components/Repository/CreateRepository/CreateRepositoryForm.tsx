@@ -46,6 +46,8 @@ import { RepoSpecType, type Repository, type ResourceSync } from '@flightctl/typ
 import { getErrorMessage } from '../../../utils/error';
 import LeaveFormConfirmation from '../../common/LeaveFormConfirmation';
 import LabelWithHelperText, { FormGroupWithHelperText } from '../../common/WithHelperText';
+import RepositorySeedAlert from '../RepositorySeedAlert';
+import { isInstallationSeeded } from '../utils';
 import NameField from '../../form/NameField';
 import TextAreaField from '../../form/TextAreaField';
 import CheckboxField from '../../form/CheckboxField';
@@ -391,6 +393,7 @@ const CreateRepositoryFormContent = ({
   options,
   children,
   currentRepoName,
+  repository,
 }: CreateRepositoryFormContentProps & { currentRepoName?: string }) => {
   const { t } = useTranslation();
   const { values, setFieldValue, isValid, dirty, submitForm, isSubmitting } = useFormikContext<RepositoryFormValues>();
@@ -402,6 +405,9 @@ const CreateRepositoryFormContent = ({
   const showResourceSyncs = values.canUseResourceSyncs && values.repoType === RepoSpecType.RepoSpecTypeGit;
   return (
     <FlightCtlForm className="fctl-create-repo">
+      {isEdit && repository && isInstallationSeeded(repository.metadata) && (
+        <RepositorySeedAlert isExpandable={false} />
+      )}
       <fieldset disabled={options?.isReadOnly ?? false}>
         <Grid hasGutter>
           <RepositoryForm
@@ -578,6 +584,7 @@ const CreateRepositoryForm = ({
         currentRepoName={repository?.metadata.name}
         onClose={onClose}
         options={options}
+        repository={repository}
       >
         {errors?.length && (
           <Alert isInline variant="danger" title={t('Repository could not be saved')}>
