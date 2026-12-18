@@ -16,6 +16,7 @@ import DeltaStorageSelection from './DeltaStorageSelection';
 import OciBaseImagesSection from './OciBaseImagesSection';
 import OciPushPlacementSection from './OciPushPlacementSection';
 import OciRegistryAccessMode from './OciRegistryAccessMode';
+import OciDeviceDeliveryFields from './OciDeviceDeliveryFields';
 
 type OciConfig = RepositoryFormValues['ociConfig'];
 
@@ -136,6 +137,9 @@ const OciRegistryForm = ({
             </StackItem>
           </Stack>
         </FormGroupWithHelperText>
+      </StackItem>
+      <StackItem>
+        <OciDeviceDeliveryFields />
       </StackItem>
       <StackItem>
         <Divider />
