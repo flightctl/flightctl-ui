@@ -80,6 +80,8 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
     actionGenerationRef.current += 1;
     lastActionRef.current = undefined;
     setActiveTransport(undefined);
+    // A refusal belongs to the context it was made in; it ends with it.
+    setAgentCapabilityRefusedIn(undefined);
     consoleRef.current.closeSession();
     restRef.current.closeSession();
   }, []);
@@ -127,6 +129,7 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
 
       const runOnConsole = async (): Promise<boolean> => {
         setActiveTransport(DeviceLogsTransport.CONSOLE);
+        restRef.current.closeSession();
         const ok =
           mode === 'live'
             ? await consoleRef.current.startLiveStream(params)
@@ -145,6 +148,7 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
       }
 
       setActiveTransport(DeviceLogsTransport.REST);
+      consoleRef.current.closeSession();
       const result = await restRef.current.runRequest(params, mode);
       if (result.status === 'ok') {
         if (isCurrentAction()) {
