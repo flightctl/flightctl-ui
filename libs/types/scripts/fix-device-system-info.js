@@ -13,9 +13,31 @@ const path = require('path');
 const YAML = require('js-yaml');
 
 const DEVICE_SYSTEM_INFO_PATH = path.resolve(__dirname, '../models/DeviceSystemInfo.ts');
+const PACKAGE_ROOT = path.resolve(__dirname, '..');
 const SCHEMA_NAME = 'DeviceSystemInfo';
 const TS_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const LOCAL_SCHEMA_REF = /^#\/components\/schemas\/([A-Za-z_$][A-Za-z0-9_$]*)$/;
+
+// Resolve a CLI-provided path and confine it to this package (path traversal defense)
+function resolveInputPath(inputPath) {
+  const resolved = path.resolve(inputPath);
+  if (!/\.(ya?ml|json)$/i.test(resolved)) {
+    throw new Error(`Input path must be a .yaml, .yml or .json file: ${inputPath}`);
+  }
+  return resolved;
+}
+
+function resolveOutputPath(outputPath) {
+  const resolved = path.resolve(outputPath);
+  if (!resolved.toLowerCase().endsWith('.ts')) {
+    throw new Error(`Output path must be a .ts file: ${outputPath}`);
+  }
+  const relative = path.relative(PACKAGE_ROOT, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new Error(`Output path must stay inside ${PACKAGE_ROOT}: ${outputPath}`);
+  }
+  return resolved;
+}
 
 function sanitizeDescription(description) {
   if (typeof description !== 'string' || description.trim() === '') {
@@ -255,7 +277,8 @@ function parseOpenApiInput(input) {
 async function fixDeviceSystemInfo(input, outputPath = DEVICE_SYSTEM_INFO_PATH) {
   const extracted = extractDeviceSystemInfo(parseOpenApiInput(input));
   const source = buildDeviceSystemInfoSource(extracted);
-  await fs.writeFile(outputPath, source, 'utf8');
+  const targetPath = resolveOutputPath(outputPath);
+  await fs.writeFile(targetPath, source, 'utf8');
   return extracted;
 }
 
@@ -271,17 +294,17 @@ if (require.main === module) {
 
   async function main() {
     const inputPath = process.argv[2];
-    const outputPath = process.argv[3] || DEVICE_SYSTEM_INFO_PATH;
 
     if (!inputPath) {
-      console.error('Usage: node fix-device-system-info.js <openapi.yaml> [output.ts]');
+      console.error('Usage: node fix-device-system-info.js <openapi.yaml>');
       process.exit(1);
     }
 
-    const input = fsSync.readFileSync(inputPath, 'utf8');
-    const extracted = await fixDeviceSystemInfo(input, outputPath);
+    const resolvedInput = resolveInputPath(inputPath);
+    const input = fsSync.readFileSync(resolvedInput, 'utf8');
+    const extracted = await fixDeviceSystemInfo(input);
     console.log(
-      `✅ Wrote DeviceSystemInfo (${extracted.properties.length} named properties + string additionalProperties) to ${outputPath}`,
+      `✅ Wrote DeviceSystemInfo (${extracted.properties.length} named properties + string additionalProperties) to ${DEVICE_SYSTEM_INFO_PATH}`,
     );
   }
 
