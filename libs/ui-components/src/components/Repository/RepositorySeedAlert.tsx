@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Alert } from '@patternfly/react-core';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import { useProductName } from '../../hooks/useProductName';
 
 type RepositorySeedAlertProps = {
   isExpandable: boolean;
@@ -9,10 +10,12 @@ type RepositorySeedAlertProps = {
 
 const RepositorySeedAlert = ({ isExpandable }: RepositorySeedAlertProps) => {
   const { t } = useTranslation();
+  const productName = useProductName();
   return (
     <Alert variant="info" isInline isExpandable={isExpandable} title={t('About preconfigured repositories')}>
       {t(
-        'You can edit or delete this repository. When Flightctl starts, if seeding is enabled and a source credential is available, credentials may be refreshed or this repository may be recreated after deletion. Deleting it does not disable seeding.',
+        'Configurations, including credentials, may be refreshed when {{ productName }} starts. You can edit or delete this repository; it may be recreated if this automatic setup remains enabled.',
+        { productName },
       )}
     </Alert>
   );
