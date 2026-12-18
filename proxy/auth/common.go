@@ -46,6 +46,12 @@ type AuthProvider interface {
 	GetLoginRedirectURL(state string, codeChallenge string, redirectURI string) (string, error)
 }
 
+// writeHttpOnlyCookie forces HttpOnly on every cookie it sets.
+func writeHttpOnlyCookie(w http.ResponseWriter, cookie http.Cookie) {
+	cookie.HttpOnly = true
+	http.SetCookie(w, &cookie)
+}
+
 func setCookie(w http.ResponseWriter, r *http.Request, value TokenData) error {
 	cookieVal, err := json.Marshal(value)
 	if err != nil {
@@ -63,11 +69,10 @@ func setCookie(w http.ResponseWriter, r *http.Request, value TokenData) error {
 		Name:     common.CookieSessionName,
 		Secure:   secure,
 		Value:    encodedValue,
-		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 		Path:     "/",
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 	return nil
 }
 
@@ -216,13 +221,12 @@ func setPKCEVerifierCookie(w http.ResponseWriter, r *http.Request, providerName 
 		Name:     cookieName,
 		Value:    codeVerifier,
 		Secure:   cookieSecureForRequest(r),
-		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, // Use Lax instead of Strict to allow cookie on redirect from OAuth provider
 		Path:     "/",
 		MaxAge:   600, // 10 minutes (same as authorization code expiration)
 		// Don't set Domain - let browser use default (current domain)
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 }
 
 // getPKCEVerifierCookie retrieves the code verifier from a cookie
@@ -251,10 +255,9 @@ func clearPKCEVerifierCookie(w http.ResponseWriter, r *http.Request, providerNam
 		MaxAge:   -1,
 		Path:     "/",
 		Secure:   cookieSecureForRequest(r),
-		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 }
 
 // State cookie name prefix
@@ -283,13 +286,12 @@ func setStateCookie(w http.ResponseWriter, r *http.Request, state string, provid
 		Name:     cookieName,
 		Value:    providerName,
 		Secure:   cookieSecureForRequest(r),
-		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, // Use Lax to allow cookie on redirect from OAuth provider
 		Path:     "/",
 		MaxAge:   600, // 10 minutes (same as authorization code expiration)
 		// Don't set Domain - let browser use default (current domain)
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 }
 
 // getStateCookie retrieves the provider name from the state cookie
@@ -319,10 +321,9 @@ func clearStateCookie(w http.ResponseWriter, r *http.Request, state string) {
 		MaxAge:   -1,
 		Path:     "/",
 		Secure:   cookieSecureForRequest(r),
-		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 }
 
 // clearSessionCookie removes the session cookie
@@ -333,10 +334,9 @@ func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		Path:     "/",
 		Secure:   cookieSecureForRequest(r),
-		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	}
-	http.SetCookie(w, &cookie)
+	writeHttpOnlyCookie(w, cookie)
 }
 
 // validateAndExtractProviderFromState validates the state parameter and extracts the provider name
