@@ -1,17 +1,18 @@
 import * as React from 'react';
-import { Content, List, ListItem } from '@patternfly/react-core';
+import { List, ListItem } from '@patternfly/react-core';
 
 import { useTranslation } from '../../hooks/useTranslation';
 
+// Raw elements keep the popover's small body font; PatternFly List keeps the bullets compactly spaced.
 const DeviceDeliveryHelpContent = () => {
   const { t } = useTranslation();
   return (
-    <Content>
-      <Content component="p">
+    <>
+      <p>
         {t(
           'When enabled, devices that use this registry can receive its credentials, CA trust, and connection settings automatically.',
         )}
-      </Content>
+      </p>
       <List>
         <ListItem>{t('Only devices that need to pull from this registry get them')}</ListItem>
         <ListItem>
@@ -20,13 +21,13 @@ const DeviceDeliveryHelpContent = () => {
           )}
         </ListItem>
       </List>
-      <Content component="p">
+      <p>
         <strong>{t('Not included yet')}:</strong>{' '}
         {t(
           'image-based Quadlet and Compose applications, and Helm application images. For private pulls of those types, add auth.json in device or fleet configuration.',
         )}
-      </Content>
-    </Content>
+      </p>
+    </>
   );
 };
 
