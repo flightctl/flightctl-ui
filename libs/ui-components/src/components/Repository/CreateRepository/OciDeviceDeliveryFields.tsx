@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Alert, Stack, StackItem } from '@patternfly/react-core';
+import { Alert, Content, Stack, StackItem } from '@patternfly/react-core';
 import { useFormikContext } from 'formik';
 
 import { OciRepoSpec } from '@flightctl/types';
@@ -32,18 +32,20 @@ const OciDeviceDeliveryFields = () => {
         {deliveryEnabled && (
           <StackItem>
             <Alert variant="info" isInline title={t('What device delivery covers')}>
-              <p>
-                <strong>{t('Included:')}</strong>{' '}
-                {t(
-                  'Application types (container, inline Quadlet and Compose, VM, and Helm), OS images, and OCI deltas.',
-                )}
-              </p>
-              <p>
-                <strong>{t('Not included yet:')}</strong>{' '}
-                {t(
-                  'image-based Quadlet and Compose applications, and Helm application images. For private pulls of those types, add auth.json in device or fleet configuration.',
-                )}
-              </p>
+              <Content>
+                <Content component="p">
+                  <strong>{t('Included:')}</strong>{' '}
+                  {t(
+                    'Application types (container, inline Quadlet and Compose, VM, and Helm), OS images, and OCI deltas.',
+                  )}
+                </Content>
+                <Content component="p">
+                  <strong>{t('Not included yet:')}</strong>{' '}
+                  {t(
+                    'image-based Quadlet and Compose applications, and Helm application images. For private pulls of those types, add auth.json in device or fleet configuration.',
+                  )}
+                </Content>
+              </Content>
             </Alert>
           </StackItem>
         )}
