@@ -109,6 +109,19 @@ export const DeviceLogsDisconnectedBanner = ({ onRetry }: { onRetry: VoidFunctio
   );
 };
 
+export const DeviceLogsTruncatedBanner = ({ lineCount }: { lineCount: number }) => {
+  const { t } = useTranslation();
+  const text = t(
+    'Showing the most recent {{lineCount}} lines. The service limit was reached, so older entries were not retrieved. Narrow the filters to see them.',
+    { lineCount },
+  );
+  return (
+    <Banner color="blue" screenReaderText={text}>
+      {text}
+    </Banner>
+  );
+};
+
 export const DeviceLogsRetrievalError = ({ errorTypeOrMsg }: { errorTypeOrMsg: DeviceLogErrorType }) => {
   const { t } = useTranslation();
 

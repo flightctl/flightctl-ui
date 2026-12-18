@@ -199,6 +199,17 @@ export const patchData = async <R>(kind: string, data: PatchRequest, abortSignal
   }
 };
 
+/**
+ * Reads an API endpoint through the same authenticated, version-negotiated and organization-routed
+ * path as the JSON helpers, and hands back the raw Response. Streaming callers read the body
+ * themselves, so neither the body nor a failure status is interpreted here.
+ */
+export const streamData = async (path: string, init?: RequestInit): Promise<Response> => {
+  const { api, url } = getFullApiUrl(path);
+  const options = addRequiredHeaders({ ...init }, api);
+  return fetch(url, options);
+};
+
 export const fetchData = async <R>(path: string, abortSignal?: AbortSignal): Promise<R> => {
   try {
     const { api, url } = getFullApiUrl(path);

@@ -7,6 +7,7 @@ import {
   patchData,
   postData,
   putData,
+  streamData,
   wsEndpoint,
 } from '../utils/apiCalls';
 import { type PatchRequest } from '@flightctl/types';
@@ -45,6 +46,11 @@ export const useFetch = () => {
     [],
   );
 
+  const streamFetch = React.useCallback(
+    async (kind: string, requestInit?: RequestInit): Promise<Response> => streamData(kind, requestInit),
+    [],
+  );
+
   const proxyFetch = React.useCallback(async (endpoint: string, requestInit: RequestInit): Promise<Response> => {
     return fetchUiProxy(endpoint, requestInit);
   }, []);
@@ -58,6 +64,7 @@ export const useFetch = () => {
     put,
     remove,
     patch,
+    streamFetch,
     proxyFetch,
   };
 };

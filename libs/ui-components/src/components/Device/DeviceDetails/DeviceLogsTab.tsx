@@ -19,7 +19,12 @@ import {
   openTextInNewTab,
 } from '../../../utils/deviceLogDownload';
 import { UserPreferencesContext } from '../../Masthead/UserPreferencesProvider';
-import { DeviceLogsDisconnectedBanner, DeviceLogsEmptyState, DeviceLogsRetrievalError } from './DeviceLogsEmptyState';
+import {
+  DeviceLogsDisconnectedBanner,
+  DeviceLogsEmptyState,
+  DeviceLogsRetrievalError,
+  DeviceLogsTruncatedBanner,
+} from './DeviceLogsEmptyState';
 import DeviceLogsSearchToolbar from './DeviceLogsSearchToolbar';
 import DeviceLogsInnerToolbar from './DeviceLogsInnerToolbar';
 
@@ -29,6 +34,8 @@ const LOG_VIEWER_HEIGHT = 700;
 
 type DeviceLogsTabProps = {
   deviceId: string;
+  /** Agent version the device reported, used to pick the log transport. */
+  agentVersion?: string;
 };
 
 // Adds an extra delay to "Retrieve logs", to ensure the Cancel button and the new action results can be observed clearly.
@@ -39,7 +46,7 @@ const toSnapshotParams = (params: DeviceLogSearchParams): DeviceLogSearchParams 
   showLiveLogs: false,
 });
 
-const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
+const DeviceLogsTab = ({ deviceId, agentVersion }: DeviceLogsTabProps) => {
   const { t } = useTranslation();
   const { settings } = useAppContext();
   const { resolvedTheme } = React.useContext(UserPreferencesContext);
@@ -54,6 +61,8 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
     isFetching,
     isStreaming,
     errorTypeOrMsg,
+    isTruncated,
+    usesLogsApi,
     fetchSnapshot,
     startLiveStream,
     clearSession,
@@ -63,6 +72,7 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
     retrySearch,
   } = useDeviceLogs({
     deviceId,
+    agentVersion,
   });
 
   const finishRetrievePending = React.useCallback(async () => {
@@ -174,10 +184,15 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
   const showRetrievalError = !isSearching && !showLogViewer && Boolean(errorTypeOrMsg);
   const isEmptyLiveSearch = isStreaming && lineCount === 0;
 
+  const validationSchema = React.useMemo(
+    () => getDeviceLogSearchSchema(t, { restrictUnitPattern: usesLogsApi }),
+    [t, usesLogsApi],
+  );
+
   return (
     <Formik<DeviceLogSearchParams>
       initialValues={DEVICE_LOGS_FORM_INITIAL_VALUES}
-      validationSchema={getDeviceLogSearchSchema(t)}
+      validationSchema={validationSchema}
       onSubmit={runSnapshotSearch}
     >
       <Stack hasGutter>
@@ -226,6 +241,9 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
                   {/* If we receive a disconection error after we had retrieved some logs, the logs stay visible. Users can download them and retry if needed. */}
                   {errorTypeOrMsg === 'CONNECTION_CLOSED' && (
                     <DeviceLogsDisconnectedBanner onRetry={() => void retrySearch()} />
+                  )}
+                  {isTruncated && errorTypeOrMsg !== 'CONNECTION_CLOSED' && (
+                    <DeviceLogsTruncatedBanner lineCount={lineCount} />
                   )}
                 </DeviceLogsInnerToolbar>
               }
