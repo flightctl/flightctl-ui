@@ -16,6 +16,7 @@ import { useFormikContext } from 'formik';
 import { OciRepoSpec } from '@flightctl/types';
 import { useTranslation } from '../../../hooks/useTranslation';
 import FlightCtlModal from '../../common/FlightCtlModal';
+import { getDefaultDevicePullAccess } from './utils';
 import { OciPlacementMode, type RepositoryFormValues } from './types';
 import ErrorHelperText from '../../form/FieldHelperText';
 
@@ -32,6 +33,10 @@ const OciRegistryAccessMode = ({ isSelectable }: { isSelectable: boolean }) => {
 
   const applyAccessMode = (newMode: OciRepoSpec.accessMode) => {
     void setFieldValue('ociConfig.accessMode', newMode);
+    if (!values.exists) {
+      // On create, switching the registry usage resets the delivery choice to the mode default.
+      void setFieldValue('ociConfig.devicePullAccess', getDefaultDevicePullAccess(newMode));
+    }
     if (newMode === OciRepoSpec.accessMode.READ) {
       void setFieldValue('ociConfig.deltaStorageTarget', false);
       void setFieldValue('ociConfig.placementMode', OciPlacementMode.Registry);
@@ -87,9 +92,7 @@ const OciRegistryAccessMode = ({ isSelectable }: { isSelectable: boolean }) => {
             <CardTitle>{t('Read only')}</CardTitle>
           </CardHeader>
           <CardBody>
-            {t(
-              'Use as a source registry. Fleets and devices can pull images, but the platform will not write content here.',
-            )}
+            {t('Use as a source registry. The platform can pull images, but will not write content here.')}
           </CardBody>
         </Card>
         <Card

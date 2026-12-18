@@ -2711,7 +2711,7 @@
   "Use an array of path segments (e.g., [\"groups\"], [\"roles\"], [\"realm_access\", \"roles\"]).": "Use an array of path segments (e.g., [\"groups\"], [\"roles\"], [\"realm_access\", \"roles\"]).",
   "Use an existing Git repository": "Use an existing Git repository",
   "Use as a managed registry. The platform can pull images and write content such as image builds and delta updates.": "Use as a managed registry. The platform can pull images and write content such as image builds and delta updates.",
-  "Use as a source registry. Fleets and devices can pull images, but the platform will not write content here.": "Use as a source registry. Fleets and devices can pull images, but the platform will not write content here.",
+  "Use as a source registry. The platform can pull images, but will not write content here.": "Use as a source registry. The platform can pull images, but will not write content here.",
   "Use config.yaml to configure the Flight Control agent to enroll a device with this certificate.": "Use config.yaml to configure the Flight Control agent to enroll a device with this certificate.",
   "Use Create fleet in the empty state to create your first fleet.": "Use Create fleet in the empty state to create your first fleet.",
   "Use default prompt: <strong>{{prompt}}</strong>": "Use default prompt: <strong>{{prompt}}</strong>",
