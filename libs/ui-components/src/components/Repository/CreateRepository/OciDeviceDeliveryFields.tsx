@@ -34,13 +34,13 @@ const OciDeviceDeliveryFields = () => {
             <Alert variant="info" isInline title={t('What device delivery covers')}>
               <Content>
                 <Content component="p">
-                  <strong>{t('Included:')}</strong>{' '}
+                  <strong>{t('Included')}:</strong>{' '}
                   {t(
                     'Application types (container, inline Quadlet and Compose, VM, and Helm), OS images, and OCI deltas.',
                   )}
                 </Content>
                 <Content component="p">
-                  <strong>{t('Not included yet:')}</strong>{' '}
+                  <strong>{t('Not included yet')}:</strong>{' '}
                   {t(
                     'image-based Quadlet and Compose applications, and Helm application images. For private pulls of those types, add auth.json in device or fleet configuration.',
                   )}

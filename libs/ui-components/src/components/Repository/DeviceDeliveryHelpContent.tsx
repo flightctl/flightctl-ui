@@ -21,7 +21,7 @@ const DeviceDeliveryHelpContent = () => {
         </ListItem>
       </List>
       <Content component="p">
-        <strong>{t('Not included yet:')}</strong>{' '}
+        <strong>{t('Not included yet')}:</strong>{' '}
         {t(
           'image-based Quadlet and Compose applications, and Helm application images. For private pulls of those types, add auth.json in device or fleet configuration.',
         )}
