@@ -9,6 +9,9 @@ import DetailsPageActions from '../../DetailsPage/DetailsPageActions';
 import RepositoryGeneralDetailsCard from './RepositoryGeneralDetailsCard';
 import RepositoryResourceSyncsCard from './RepositoryResourceSyncsCard';
 import DeleteRepositoryModal from './DeleteRepositoryModal';
+import RepositorySeedAlert from '../RepositorySeedAlert';
+import RepositorySeedBadge from '../RepositorySeedBadge';
+import { isInstallationSeeded } from '../utils';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { ROUTE, useNavigate } from '../../../hooks/useNavigate';
 import { useAppContext } from '../../../hooks/useAppContext';
@@ -50,7 +53,18 @@ const RepositoryDetails = () => {
       loading={isLoading}
       error={error}
       id={repositoryId}
-      title={repoDetails?.metadata.name as string}
+      title={
+        repoDetails && (
+          <>
+            {repoDetails.metadata.name as string}
+            {isInstallationSeeded(repoDetails.metadata) && (
+              <span className="pf-v6-u-ml-sm">
+                <RepositorySeedBadge withTooltip />
+              </span>
+            )}
+          </>
+        )
+      }
       resourceLink={ROUTE.REPOSITORIES}
       resourceType="Repositories"
       resourceTypeLabel={t('Repositories')}
@@ -92,6 +106,11 @@ const RepositoryDetails = () => {
                 <Grid hasGutter>
                   <GridItem md={9}>
                     <Grid hasGutter>
+                      {isInstallationSeeded(repoDetails.metadata) && (
+                        <GridItem>
+                          <RepositorySeedAlert isExpandable />
+                        </GridItem>
+                      )}
                       <GridItem>
                         <RepositoryGeneralDetailsCard repoDetails={repoDetails} />
                       </GridItem>
