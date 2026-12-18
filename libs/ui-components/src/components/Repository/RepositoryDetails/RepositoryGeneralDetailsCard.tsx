@@ -13,11 +13,15 @@ import {
 } from '@patternfly/react-core';
 import { LockIcon } from '@patternfly/react-icons/dist/js/icons/lock-icon';
 import { LockOpenIcon } from '@patternfly/react-icons/dist/js/icons/lock-open-icon';
+import { BanIcon } from '@patternfly/react-icons/dist/js/icons/ban-icon';
 
 import type { OciRepoSpec, Repository } from '@flightctl/types';
 import { getLastTransitionTimeText } from '../../../utils/status/repository';
 import { useTranslation } from '../../../hooks/useTranslation';
 import RepositoryStatus from '../../Status/RepositoryStatus';
+import { StatusDisplayContent } from '../../Status/StatusDisplay';
+import LabelWithHelperText from '../../common/WithHelperText';
+import DeviceDeliveryHelpContent from '../DeviceDeliveryHelpContent';
 import {
   getOciAccessModeLabel,
   getOciPlacementModeFromSpec,
@@ -101,6 +105,25 @@ const DetailsTab = ({ repoDetails }: { repoDetails: Repository }) => {
             <DescriptionListGroup>
               <DescriptionListTerm>{t('Registry usage')}</DescriptionListTerm>
               <DescriptionListDescription>{getOciAccessModeLabel(t, spec.accessMode)}</DescriptionListDescription>
+            </DescriptionListGroup>
+          )}
+          {isOciRepo && (
+            <DescriptionListGroup>
+              <DescriptionListTerm>
+                <LabelWithHelperText label={t('Device delivery')} content={<DeviceDeliveryHelpContent />} />
+              </DescriptionListTerm>
+              <DescriptionListDescription>
+                {spec.devicePullAccess ? (
+                  <StatusDisplayContent level="success" label={t('Enabled')} />
+                ) : (
+                  <StatusDisplayContent
+                    level="custom"
+                    customIcon={BanIcon}
+                    customColor="var(--pf-t--global--text--color--subtle)"
+                    label={t('Disabled')}
+                  />
+                )}
+              </DescriptionListDescription>
             </DescriptionListGroup>
           )}
           {isOciRepo && spec.deltaStorageTarget && (
