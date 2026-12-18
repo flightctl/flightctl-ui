@@ -9,7 +9,6 @@ import DetailsPageActions from '../../DetailsPage/DetailsPageActions';
 import RepositoryGeneralDetailsCard from './RepositoryGeneralDetailsCard';
 import RepositoryResourceSyncsCard from './RepositoryResourceSyncsCard';
 import DeleteRepositoryModal from './DeleteRepositoryModal';
-import RepositorySeedAlert from '../RepositorySeedAlert';
 import RepositorySeedBadge from '../RepositorySeedBadge';
 import { isInstallationSeeded } from '../utils';
 import { useTranslation } from '../../../hooks/useTranslation';
@@ -106,11 +105,6 @@ const RepositoryDetails = () => {
                 <Grid hasGutter>
                   <GridItem md={9}>
                     <Grid hasGutter>
-                      {isInstallationSeeded(repoDetails.metadata) && (
-                        <GridItem>
-                          <RepositorySeedAlert isExpandable />
-                        </GridItem>
-                      )}
                       <GridItem>
                         <RepositoryGeneralDetailsCard repoDetails={repoDetails} />
                       </GridItem>

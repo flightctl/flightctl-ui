@@ -10,6 +10,8 @@ import {
   DescriptionListTerm,
   Icon,
   Label,
+  Stack,
+  StackItem,
 } from '@patternfly/react-core';
 import { LockIcon } from '@patternfly/react-icons/dist/js/icons/lock-icon';
 import { LockOpenIcon } from '@patternfly/react-icons/dist/js/icons/lock-open-icon';
@@ -22,6 +24,7 @@ import RepositoryStatus from '../../Status/RepositoryStatus';
 import { StatusDisplayContent } from '../../Status/StatusDisplay';
 import LabelWithHelperText from '../../common/WithHelperText';
 import DeviceDeliveryHelpContent from '../DeviceDeliveryHelpContent';
+import RepositorySeedAlert from '../RepositorySeedAlert';
 import RepositorySeedBadge from '../RepositorySeedBadge';
 import { isInstallationSeeded } from '../utils';
 import {
@@ -92,97 +95,106 @@ const DetailsTab = ({ repoDetails }: { repoDetails: Repository }) => {
     <Card>
       <CardTitle>{t('Details')}</CardTitle>
       <CardBody>
-        <DescriptionList columnModifier={{ lg: '3Col' }}>
-          <DescriptionListGroup>
-            <DescriptionListTerm>{t('Type')}</DescriptionListTerm>
-            <DescriptionListDescription>{repoLabel}</DescriptionListDescription>
-          </DescriptionListGroup>
-          <DescriptionListGroup>
-            <DescriptionListTerm>{isOciRepo ? t('Registry') : t('URL')}</DescriptionListTerm>
-            <DescriptionListDescription>
-              <RegistryOrUrl repo={repoDetails} />
-            </DescriptionListDescription>
-          </DescriptionListGroup>
-          {isOciRepo && (
-            <DescriptionListGroup>
-              <DescriptionListTerm>{t('Registry usage')}</DescriptionListTerm>
-              <DescriptionListDescription>{getOciAccessModeLabel(t, spec.accessMode)}</DescriptionListDescription>
-            </DescriptionListGroup>
-          )}
-          {isOciRepo && (
-            <DescriptionListGroup>
-              <DescriptionListTerm>
-                <LabelWithHelperText label={t('Device delivery')} content={<DeviceDeliveryHelpContent />} />
-              </DescriptionListTerm>
-              <DescriptionListDescription>
-                {spec.devicePullAccess ? (
-                  <StatusDisplayContent level="success" label={t('Enabled')} />
-                ) : (
-                  <StatusDisplayContent
-                    level="custom"
-                    customIcon={BanIcon}
-                    customColor="var(--pf-t--global--text--color--subtle)"
-                    label={t('Disabled')}
-                  />
-                )}
-              </DescriptionListDescription>
-            </DescriptionListGroup>
-          )}
+        <Stack hasGutter>
           {isInstallationSeeded(repoDetails.metadata) && (
-            <DescriptionListGroup>
-              <DescriptionListTerm>
-                <LabelWithHelperText
-                  label={t('Origin')}
-                  content={t(
-                    'Added automatically during installation. You can edit or delete it like any other repository.',
-                  )}
-                />
-              </DescriptionListTerm>
-              <DescriptionListDescription>
-                <RepositorySeedBadge withTooltip={false} />
-              </DescriptionListDescription>
-            </DescriptionListGroup>
+            <StackItem>
+              <RepositorySeedAlert isExpandable />
+            </StackItem>
           )}
-          {isOciRepo && spec.deltaStorageTarget && (
-            <DescriptionListGroup>
-              <DescriptionListTerm>{t('Delta storage')}</DescriptionListTerm>
-              <DescriptionListDescription>
-                <Label isCompact variant="outline" color="blue">
-                  {t('Delta artifact storage enabled')}
-                </Label>
-              </DescriptionListDescription>
-            </DescriptionListGroup>
-          )}
-          {isOciRepo && (
-            <DescriptionListGroup>
-              <DescriptionListTerm>{t('Image placement')}</DescriptionListTerm>
-              <DescriptionListDescription>{getImagePlacementLabel(t, spec)}</DescriptionListDescription>
-            </DescriptionListGroup>
-          )}
-          <DescriptionListGroup>
-            <DescriptionListTerm>{t('Status')}</DescriptionListTerm>
-            <DescriptionListDescription>
-              {' '}
-              {repoDetails ? (
-                <RepositoryStatus repository={repoDetails} data-testid="repository-details-sync-status" />
-              ) : (
-                '-'
+          <StackItem>
+            <DescriptionList columnModifier={{ lg: '3Col' }}>
+              <DescriptionListGroup>
+                <DescriptionListTerm>{t('Type')}</DescriptionListTerm>
+                <DescriptionListDescription>{repoLabel}</DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>{isOciRepo ? t('Registry') : t('URL')}</DescriptionListTerm>
+                <DescriptionListDescription>
+                  <RegistryOrUrl repo={repoDetails} />
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+              {isOciRepo && (
+                <DescriptionListGroup>
+                  <DescriptionListTerm>{t('Registry usage')}</DescriptionListTerm>
+                  <DescriptionListDescription>{getOciAccessModeLabel(t, spec.accessMode)}</DescriptionListDescription>
+                </DescriptionListGroup>
               )}
-            </DescriptionListDescription>
-          </DescriptionListGroup>
-          <DescriptionListGroup>
-            <DescriptionListTerm>{t('Privacy')}</DescriptionListTerm>
-            <DescriptionListDescription>
-              <RepoPrivacy repo={repoDetails} />
-            </DescriptionListDescription>
-          </DescriptionListGroup>
-          <DescriptionListGroup>
-            <DescriptionListTerm>{t('Last transition')}</DescriptionListTerm>
-            <DescriptionListDescription>
-              {repoDetails ? getLastTransitionTimeText(repoDetails, t).text : '-'}
-            </DescriptionListDescription>
-          </DescriptionListGroup>
-        </DescriptionList>
+              {isOciRepo && (
+                <DescriptionListGroup>
+                  <DescriptionListTerm>
+                    <LabelWithHelperText label={t('Device delivery')} content={<DeviceDeliveryHelpContent />} />
+                  </DescriptionListTerm>
+                  <DescriptionListDescription>
+                    {spec.devicePullAccess ? (
+                      <StatusDisplayContent level="success" label={t('Enabled')} />
+                    ) : (
+                      <StatusDisplayContent
+                        level="custom"
+                        customIcon={BanIcon}
+                        customColor="var(--pf-t--global--text--color--subtle)"
+                        label={t('Disabled')}
+                      />
+                    )}
+                  </DescriptionListDescription>
+                </DescriptionListGroup>
+              )}
+              {isInstallationSeeded(repoDetails.metadata) && (
+                <DescriptionListGroup>
+                  <DescriptionListTerm>
+                    <LabelWithHelperText
+                      label={t('Origin')}
+                      content={t(
+                        'Added automatically during installation. You can edit or delete it like any other repository.',
+                      )}
+                    />
+                  </DescriptionListTerm>
+                  <DescriptionListDescription>
+                    <RepositorySeedBadge withTooltip={false} />
+                  </DescriptionListDescription>
+                </DescriptionListGroup>
+              )}
+              {isOciRepo && spec.deltaStorageTarget && (
+                <DescriptionListGroup>
+                  <DescriptionListTerm>{t('Delta storage')}</DescriptionListTerm>
+                  <DescriptionListDescription>
+                    <Label isCompact variant="outline" color="blue">
+                      {t('Delta artifact storage enabled')}
+                    </Label>
+                  </DescriptionListDescription>
+                </DescriptionListGroup>
+              )}
+              {isOciRepo && (
+                <DescriptionListGroup>
+                  <DescriptionListTerm>{t('Image placement')}</DescriptionListTerm>
+                  <DescriptionListDescription>{getImagePlacementLabel(t, spec)}</DescriptionListDescription>
+                </DescriptionListGroup>
+              )}
+              <DescriptionListGroup>
+                <DescriptionListTerm>{t('Status')}</DescriptionListTerm>
+                <DescriptionListDescription>
+                  {' '}
+                  {repoDetails ? (
+                    <RepositoryStatus repository={repoDetails} data-testid="repository-details-sync-status" />
+                  ) : (
+                    '-'
+                  )}
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>{t('Privacy')}</DescriptionListTerm>
+                <DescriptionListDescription>
+                  <RepoPrivacy repo={repoDetails} />
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>{t('Last transition')}</DescriptionListTerm>
+                <DescriptionListDescription>
+                  {repoDetails ? getLastTransitionTimeText(repoDetails, t).text : '-'}
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+            </DescriptionList>
+          </StackItem>
+        </Stack>
       </CardBody>
     </Card>
   );
