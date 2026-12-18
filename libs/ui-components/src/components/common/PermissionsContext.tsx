@@ -72,18 +72,23 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
   const orgId = currentOrganization?.id;
   const orgIdRef = React.useRef(orgId);
   orgIdRef.current = orgId;
+  // Bumped by every organization selection and every refresh. Only the holder of the newest value
+  // may publish permissions, so a late response never replaces a newer one, nor those of a
+  // selection made since (including a return to the same organization).
+  const publishGenerationRef = React.useRef(0);
 
   const { get } = useFetch();
 
   React.useEffect(() => {
     const abortController = new AbortController();
+    const generation = ++publishGenerationRef.current;
 
     const loadPermissions = async () => {
       setLoading(true);
       setError(undefined);
       try {
         const response = await get<PermissionList>('auth/permissions', abortController.signal);
-        if (!abortController.signal.aborted) {
+        if (!abortController.signal.aborted && generation === publishGenerationRef.current) {
           setUserPermissions(response.permissions);
         }
       } catch (err) {
@@ -120,13 +125,16 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
       if (!orgId) {
         return permissionChecks.map(() => false);
       }
+      const generation = ++publishGenerationRef.current;
       try {
         const response = await get<PermissionList>('auth/permissions');
         const permissions = response.permissions;
-        // The answer belongs to the organization it was asked for; a selection made meanwhile wins.
-        if (orgId === orgIdRef.current) {
-          setUserPermissions((prev) => (arePermissionsEqual(prev, permissions) ? prev : permissions));
+        // A superseded answer (a newer refresh, or another organization selection, began meanwhile)
+        // is neither published nor reported: callers must not act on a grant that may be withdrawn.
+        if (generation !== publishGenerationRef.current || orgId !== orgIdRef.current) {
+          return permissionChecks.map(() => false);
         }
+        setUserPermissions((prev) => (arePermissionsEqual(prev, permissions) ? prev : permissions));
         return permissionChecks.map((permissionCheck) => isPermissionAllowed(permissions, permissionCheck));
       } catch {
         return permissionChecks.map(() => false);

@@ -3,7 +3,12 @@ import * as React from 'react';
 import { useTranslation } from './useTranslation';
 import { useAppContext } from './useAppContext';
 import { useOrganizationGuardContext } from '../components/common/OrganizationGuard';
-import { DeviceLogCategory, type DeviceLogErrorType, type DeviceLogSearchParams } from '../utils/deviceLogs';
+import {
+  DeviceLogCategory,
+  type DeviceLogErrorType,
+  type DeviceLogSearchParams,
+  type DeviceLogsController,
+} from '../utils/deviceLogs';
 import {
   DeviceLogFileProbeError,
   parseCompletedDeviceLogStreamBuffer,
@@ -53,6 +58,9 @@ type ActiveSearch = {
   completionKind: DeviceLogCompletionKind;
 };
 
+/** The controller surface shared by every transport; truncation and the API flag belong to the combined hook. */
+type ConsoleLogsController = Omit<DeviceLogsController, 'isTruncated' | 'usesLogsApi'>;
+
 export type UseDeviceConsoleLogsArgs = {
   deviceId: string;
 };
@@ -68,7 +76,7 @@ const needsFileProbe = (params: DeviceLogSearchParams, prevLogFilePath?: string)
  * API: one whose organization does not grant devices/logs, or whose device runs an agent too old
  * to answer log sessions.
  */
-export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => {
+export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs): ConsoleLogsController => {
   const { t } = useTranslation();
   const { currentOrganization } = useOrganizationGuardContext();
   const {
@@ -85,6 +93,9 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
   const intentionalCloseRef = React.useRef(false);
   const isStreamingRef = React.useRef(false);
   const partialLineRef = React.useRef('');
+  // One streaming decoder per output channel, so a character split across two messages is kept
+  // whole. Replaced whenever a command starts, which also discards any state a cancelled one left.
+  const decodersRef = React.useRef({ stdout: new TextDecoder(), stderr: new TextDecoder() });
   const lastSuccessfulSearchParamsRef = React.useRef<DeviceLogSearchParams>();
   const requestGenerationRef = React.useRef(0);
 
@@ -251,12 +262,17 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
       }
 
       const msgType = bytes[0];
-      const decoder = new TextDecoder();
-      const str = decoder.decode(bytes.slice(1));
+      const payload = bytes.slice(1);
 
       if (msgType === K8S_CHANNEL_STATUS) {
         try {
-          const parsed = JSON.parse(str) as { code: number; status: string };
+          const raw: unknown = JSON.parse(new TextDecoder().decode(payload));
+          if (typeof raw !== 'object' || raw === null) {
+            return;
+          }
+          const status = (raw as { status?: unknown }).status;
+          const code = (raw as { code?: unknown }).code;
+          const parsed = { status, code: typeof code === 'number' ? code : 1 };
           if (parsed.status === 'Failure') {
             const active = activeSearchRef.current;
             const buffer = active?.buffer.trim();
@@ -295,6 +311,8 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
         if (!isActiveSearch(pending)) {
           return;
         }
+        const decoder = msgType === K8S_CHANNEL_STDOUT ? decodersRef.current.stdout : decodersRef.current.stderr;
+        const str = decoder.decode(payload, { stream: true });
 
         if (pending.completionKind === DeviceLogCompletionKind.LIVE_STREAM) {
           const { lines, partialLine } = parseIncrementalDeviceLogStreamChunk(str, partialLineRef.current);
@@ -352,16 +370,21 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
           clearTimeout(pending.timeoutId);
         }
         activeSearchRef.current = undefined;
-        pending.resolve();
+        const failureDetail = completed.lines.join('\n');
+        const failureMsg =
+          failureDetail.length > 0
+            ? failureDetail
+            : t('Log retrieval failed with exit code {{code}}', { code: completed.exitCode });
+        if (completed.exitCode !== 0) {
+          pending.reject(new Error(failureMsg));
+        } else {
+          pending.resolve();
+        }
 
         if (isMountedRef.current) {
           setIsFetching(false);
           if (completed.exitCode !== 0) {
-            const detail = completed.lines.join('\n');
-            const errorMsg =
-              detail.length > 0
-                ? detail
-                : t('Log retrieval failed with exit code {{code}}', { code: completed.exitCode });
+            const errorMsg = failureMsg;
             setErrorTypeOrMsg(errorMsg as DeviceLogErrorType);
             setLogs([]);
           } else {
@@ -501,6 +524,7 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
         const runLogRequest = (command: string, completionKind: DeviceLogCompletionKind): Promise<void> =>
           new Promise<void>((resolve, reject) => {
             const searchId = ++logSearchSeqRef.current;
+            decodersRef.current = { stdout: new TextDecoder(), stderr: new TextDecoder() };
             const timeoutId = setTimeout(() => {
               const cur = activeSearchRef.current;
               if (cur?.searchId === searchId) {
@@ -523,6 +547,7 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs) => 
 
         if (mode === 'live') {
           partialLineRef.current = '';
+          decodersRef.current = { stdout: new TextDecoder(), stderr: new TextDecoder() };
           isStreamingRef.current = true;
           activeSearchRef.current = {
             searchId: ++logSearchSeqRef.current,
