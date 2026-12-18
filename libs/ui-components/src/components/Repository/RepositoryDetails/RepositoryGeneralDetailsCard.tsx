@@ -22,6 +22,8 @@ import RepositoryStatus from '../../Status/RepositoryStatus';
 import { StatusDisplayContent } from '../../Status/StatusDisplay';
 import LabelWithHelperText from '../../common/WithHelperText';
 import DeviceDeliveryHelpContent from '../DeviceDeliveryHelpContent';
+import RepositorySeedBadge from '../RepositorySeedBadge';
+import { isInstallationSeeded } from '../utils';
 import {
   getOciAccessModeLabel,
   getOciPlacementModeFromSpec,
@@ -123,6 +125,21 @@ const DetailsTab = ({ repoDetails }: { repoDetails: Repository }) => {
                     label={t('Disabled')}
                   />
                 )}
+              </DescriptionListDescription>
+            </DescriptionListGroup>
+          )}
+          {isInstallationSeeded(repoDetails.metadata) && (
+            <DescriptionListGroup>
+              <DescriptionListTerm>
+                <LabelWithHelperText
+                  label={t('Origin')}
+                  content={t(
+                    'Added automatically during installation. You can edit or delete it like any other repository.',
+                  )}
+                />
+              </DescriptionListTerm>
+              <DescriptionListDescription>
+                <RepositorySeedBadge withTooltip={false} />
               </DescriptionListDescription>
             </DescriptionListGroup>
           )}
