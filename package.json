@@ -31,7 +31,8 @@
     "lint": "eslint \"{libs,apps}/*/src/**\" && prettier --check \"{libs,apps}/*/src/**/*.{js,jsx,ts,tsx}\" && npm run i18n:check",
     "format": "prettier --check --write \"{libs,apps}/*/src/**/*.{js,jsx,ts,tsx}\"",
     "i18n": "npm run -w @flightctl/i18n i18n",
-    "i18n:check": "npm run -w @flightctl/i18n i18n:check"
+    "i18n:check": "npm run -w @flightctl/i18n i18n:check",
+    "gen-types:from": "npm run -w @flightctl/types gen-types:from --"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.24.0",
