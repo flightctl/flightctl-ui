@@ -1,7 +1,7 @@
 import { type TFunction } from 'i18next';
 import { type Condition, ConditionStatus, ConditionType, type EnrollmentRequest } from '@flightctl/types';
 
-import { EnrollmentRequestStatus, getApprovalStatus } from './enrollmentRequest';
+import { EnrollmentRequestStatus, getApprovalStatus, getEnrollmentDecisionText } from './enrollmentRequest';
 
 const findCondition = (er: EnrollmentRequest, type: ConditionType): Condition | undefined =>
   er.status?.conditions?.find((condition) => condition.type === type);
@@ -115,6 +115,28 @@ export const getOutcomeText = (t: TFunction, er: EnrollmentRequest): string => {
     default:
       return '';
   }
+};
+
+/**
+ * Text of the decision alert on the request details. Manual decisions use a plain sentence, because who
+ * decided is listed in the decision history. Other outcomes use the explanation recorded by the server.
+ */
+export const getDecisionDescription = (t: TFunction, er: EnrollmentRequest): string => {
+  switch (getApprovalStatus(er)) {
+    case EnrollmentRequestStatus.Approved:
+      if (getApprovalMethod(er) === 'manual') {
+        return t('An administrator explicitly approved this device onboarding request.');
+      }
+      break;
+    case EnrollmentRequestStatus.Denied:
+      if (getRejection(er)) {
+        return t('An administrator rejected this device onboarding request.');
+      }
+      break;
+    case EnrollmentRequestStatus.Pending:
+      return getPendingReasonText(t, er) || '';
+  }
+  return getEnrollmentDecisionText(er);
 };
 
 /**
