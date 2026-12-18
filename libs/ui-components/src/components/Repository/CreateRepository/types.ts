@@ -55,6 +55,7 @@ export type RepositoryFormValues = {
     registry: string;
     scheme?: OciRepoSpec.scheme;
     accessMode?: OciRepoSpec.accessMode;
+    devicePullAccess: boolean;
     caCrt?: string;
     ociAuth?: {
       use?: boolean;

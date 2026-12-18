@@ -31,6 +31,7 @@ import CreateResourceSyncsForm from './CreateResourceSyncsForm';
 import OciRegistryForm from './OciRegistryForm';
 
 import {
+  defaultOciConfig,
   getInitValues,
   getRepoTypeLabel,
   getRepository,
@@ -41,7 +42,7 @@ import {
   isDuplicateDeltaTargetError,
   repositorySchema,
 } from './utils';
-import { OciRepoSpec, RepoSpecType, type Repository, type ResourceSync } from '@flightctl/types';
+import { RepoSpecType, type Repository, type ResourceSync } from '@flightctl/types';
 import { getErrorMessage } from '../../../utils/error';
 import LeaveFormConfirmation from '../../common/LeaveFormConfirmation';
 import LabelWithHelperText, { FormGroupWithHelperText } from '../../common/WithHelperText';
@@ -236,16 +237,12 @@ const RepositoryType = ({
       void setFieldValue('useResourceSyncs', false);
       void setFieldValue('canUseResourceSyncs', false);
       if (!values.ociConfig) {
-        void setFieldValue('ociConfig', {
-          registry: '',
-          scheme: OciRepoSpec.scheme.HTTPS,
-          accessMode: OciRepoSpec.accessMode.READ,
-          baseImages: [],
-          deltaStorageTarget: false,
-          placementMode: 'registry',
-          repository: '',
-          namespace: '',
-        });
+        const ociConfig = defaultOciConfig();
+        if (values.exists) {
+          // Converting an existing repository to OCI starts with delivery off.
+          ociConfig.devicePullAccess = false;
+        }
+        void setFieldValue('ociConfig', ociConfig);
       }
     }
     void validateForm();
