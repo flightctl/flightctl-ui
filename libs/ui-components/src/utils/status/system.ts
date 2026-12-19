@@ -77,15 +77,15 @@ export const getCurrentUpdateStage = (status?: DeviceStatus): UpdateStage | unde
     return undefined;
   }
 
-  const updatingCondition = status.conditions?.find(
+  const updatingConditions = status.conditions?.filter(
     (condition) =>
       condition.type === ConditionType.DeviceUpdating && condition.status === ConditionStatus.ConditionStatusTrue,
   );
-  if (!updatingCondition) {
+  if (updatingConditions?.length !== 1) {
     return UNAVAILABLE_UPDATE_STAGE;
   }
 
-  const reason = updatingCondition.reason;
+  const reason = updatingConditions[0].reason;
   const stage = UPDATE_REASONS.get(reason);
   if (stage === 'Rebooting') {
     // A bare Rebooting reason is ambiguous without the reported direction capability.

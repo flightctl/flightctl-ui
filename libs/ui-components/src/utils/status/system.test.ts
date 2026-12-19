@@ -61,6 +61,24 @@ describe('getCurrentUpdateStage', () => {
   });
 
   it.each([
+    ['matching', 'Preparing'],
+    ['conflicting', 'ApplyingUpdate'],
+  ])('returns unavailable when two active Updating conditions are %s', (_kind, secondReason) => {
+    const status = buildStatus('Preparing');
+    status.conditions = [
+      ...(status.conditions || []),
+      {
+        type: ConditionType.DeviceUpdating,
+        status: ConditionStatus.ConditionStatusTrue,
+        reason: secondReason,
+        message: '',
+        lastTransitionTime: '2026-12-19T00:00:00Z',
+      },
+    ];
+    expect(getCurrentUpdateStage(status)).toBe(UNAVAILABLE_UPDATE_STAGE);
+  });
+
+  it.each([
     DeviceUpdatedStatusType.DeviceUpdatedStatusOutOfDate,
     DeviceUpdatedStatusType.DeviceUpdatedStatusUpToDate,
     DeviceUpdatedStatusType.DeviceUpdatedStatusUnknown,
