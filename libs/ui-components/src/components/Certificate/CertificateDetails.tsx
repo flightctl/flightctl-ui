@@ -2,8 +2,10 @@ import * as React from 'react';
 import { type TFunction } from 'i18next';
 import {
   Alert,
+  Button,
   CardBody,
   CardTitle,
+  Content,
   DescriptionList,
   DescriptionListDescription,
   DescriptionListGroup,
@@ -16,20 +18,24 @@ import {
   StackItem,
 } from '@patternfly/react-core';
 
-import { type CertificateSigningRequest } from '@flightctl/types';
+import { type CertificateSigningRequest, ResourceKind } from '@flightctl/types';
 
 import DeviceOnboardingLayout from '../EnrollmentRequest/DeviceOnboardingLayout';
 import DetailsPage from '../DetailsPage/DetailsPage';
-import DetailsPageActions from '../DetailsPage/DetailsPageActions';
+import DetailsPageActions, { useDeleteAction } from '../DetailsPage/DetailsPageActions';
 import DetailsPageCard from '../DetailsPage/DetailsPageCard';
 import ActionsDropdownList from '../common/ActionsDropdownList';
+import LearnMoreLink from '../common/LearnMoreLink';
 import PageWithPermissions from '../common/PageWithPermissions';
 import { useAppContext } from '../../hooks/useAppContext';
+import { useAppLinks } from '../../hooks/useAppLinks';
+import { useFetch } from '../../hooks/useFetch';
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
-import { Link, ROUTE } from '../../hooks/useNavigate';
+import { Link, ROUTE, useNavigate } from '../../hooks/useNavigate';
 import { useTranslation } from '../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../types/rbac';
 import { getDateDisplay } from '../../utils/dates';
+import { getCertificateDeleteDisabledReason } from '../../utils/status/certificateSigningRequest';
 import { CredentialFlagState, FilterSearchParams } from '../../utils/status/devices';
 import { formatSecondsAsDuration } from '../../utils/time';
 import { buildCertificatePolicyNamesMap, resolveUsedByPoliciesState } from '../../utils/status/certificatePolicyJoin';
@@ -54,10 +60,14 @@ const CertificateDetails = () => {
     router: { useParams },
   } = useAppContext();
   const { checkPermissions } = usePermissionsContext();
-  const [canListPolicies, canListDevices] = checkPermissions([
+  const [canListPolicies, canListDevices, canDelete] = checkPermissions([
     { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST },
     { kind: RESOURCE.DEVICE, verb: VERB.LIST },
+    { kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST, verb: VERB.DELETE },
   ]);
+  const { remove } = useFetch();
+  const provisioningDocsLink = useAppLinks('provisionDevice');
+  const navigate = useNavigate();
   const { certificateId } = useParams() as { certificateId: string };
   const [csr, isLoading, error, refetch] = useFetchPeriodically<CertificateSigningRequest>({
     endpoint: `certificatesigningrequests/${certificateId}`,
@@ -65,6 +75,12 @@ const CertificateDetails = () => {
   const { getActions, modal: actionsModal } = useCertificateActions(refetch);
   const [deviceCount, deviceCountLoading, deviceCountError] = useCertificateDeviceCount(certificateId, canListDevices);
   const [policies, policiesLoading, policiesError] = useCertificatePolicies([certificateId], canListPolicies);
+  const revocation = csr?.status?.revocation;
+  const [flaggedCount, flaggedCountLoading, flaggedCountError] = useCertificateDeviceCount(
+    certificateId,
+    canListDevices && !!revocation,
+    true,
+  );
 
   const usedByPoliciesState = React.useMemo(() => {
     const map = buildCertificatePolicyNamesMap(policies);
@@ -77,10 +93,21 @@ const CertificateDetails = () => {
     });
   }, [canListPolicies, csr?.metadata.name, policiesError, policiesLoading, policies]);
 
-  const revocation = csr?.status?.revocation;
+  const { deleteAction, deleteModal } = useDeleteAction({
+    resourceType: ResourceKind.CERTIFICATE_SIGNING_REQUEST,
+    resourceName: certificateId,
+    disabledReason: csr && getCertificateDeleteDisabledReason(t, csr, usedByPoliciesState),
+    onDelete: async () => {
+      await remove(`certificatesigningrequests/${certificateId}`);
+      navigate(ROUTE.CERTIFICATES);
+    },
+  });
+
   const certificateActions = csr ? getActions(csr) : [];
   const regularActions = certificateActions.filter((action) => !action.isDanger);
   const dangerActions = certificateActions.filter((action) => action.isDanger);
+  const configAction = certificateActions.find((action) => action.id === 'config');
+  const publicCertificateAction = certificateActions.find((action) => action.id === 'public-certificate');
 
   return (
     <DeviceOnboardingLayout>
@@ -103,7 +130,8 @@ const CertificateDetails = () => {
         resourceType="Certificates"
         resourceTypeLabel={t('Certificates')}
         actions={
-          certificateActions.length > 0 && (
+          csr &&
+          (certificateActions.length > 0 || canDelete) && (
             <DetailsPageActions>
               <ActionsDropdownList>
                 {regularActions.map((action) => (
@@ -124,12 +152,14 @@ const CertificateDetails = () => {
                     </DropdownItem>
                   </ActionsDropdownList.Item>
                 ))}
+                {canDelete && <ActionsDropdownList.Item isDanger>{deleteAction}</ActionsDropdownList.Item>}
               </ActionsDropdownList>
             </DetailsPageActions>
           )
         }
       >
         {actionsModal}
+        {deleteModal}
         {csr && (
           <Stack hasGutter>
             {revocation && (
@@ -138,10 +168,19 @@ const CertificateDetails = () => {
                   {t(
                     'New onboarding requests using this certificate are blocked. Pending requests using it were rejected. Previously onboarded devices remain in Your devices.',
                   )}{' '}
-                  {revocation.flaggingCompletedAt
-                    ? t('Devices were flagged on {{time}}.', { time: getDateDisplay(revocation.flaggingCompletedAt) })
-                    : t('Device flagging is in progress.')}{' '}
-                  {canListDevices && (
+                  {/* Only mention flagging, and link to the flagged devices, when devices used the certificate */}
+                  {canListDevices && !deviceCountLoading && !deviceCountError && deviceCount === 0 && !flaggedCount ? (
+                    t('No devices used this certificate.')
+                  ) : (
+                    <>
+                      {revocation.flaggingCompletedAt
+                        ? t('Devices were flagged on {{time}}.', {
+                            time: getDateDisplay(revocation.flaggingCompletedAt),
+                          })
+                        : t('Device flagging is in progress.')}{' '}
+                    </>
+                  )}
+                  {canListDevices && !flaggedCountLoading && !flaggedCountError && !!flaggedCount && (
                     <Link
                       to={ROUTE.DEVICES}
                       query={new URLSearchParams({
@@ -150,7 +189,7 @@ const CertificateDetails = () => {
                       }).toString()}
                       data-testid="certificate-view-flagged-devices"
                     >
-                      {t('View flagged devices')}
+                      {t('View flagged devices ({{count}})', { count: flaggedCount })}
                     </Link>
                   )}
                 </Alert>
@@ -218,6 +257,49 @@ const CertificateDetails = () => {
                 </CardBody>
               </DetailsPageCard>
             </StackItem>
+            {(configAction || publicCertificateAction) && (
+              <StackItem>
+                <DetailsPageCard>
+                  <CardTitle>{t('Downloads')}</CardTitle>
+                  <CardBody>
+                    {configAction && (
+                      <Content component="p" className="pf-v6-u-mb-md">
+                        {t(
+                          'Use config.yaml to configure the Flight Control agent to enroll a device with this certificate.',
+                        )}{' '}
+                        {t(
+                          'Download a template and add the saved matching private key locally. If the key is lost, create a new key and certificate.',
+                        )}{' '}
+                        <LearnMoreLink
+                          link={provisioningDocsLink}
+                          text={t('Using config.yaml during device provisioning')}
+                        />
+                      </Content>
+                    )}
+                    <Flex gap={{ default: 'gapMd' }} flexWrap={{ default: 'wrap' }}>
+                      {configAction && (
+                        <Button
+                          variant="primary"
+                          onClick={configAction.onClick}
+                          data-testid="certificate-downloads-config"
+                        >
+                          {configAction.title}
+                        </Button>
+                      )}
+                      {publicCertificateAction && (
+                        <Button
+                          variant="secondary"
+                          onClick={publicCertificateAction.onClick}
+                          data-testid="certificate-downloads-public-certificate"
+                        >
+                          {publicCertificateAction.title}
+                        </Button>
+                      )}
+                    </Flex>
+                  </CardBody>
+                </DetailsPageCard>
+              </StackItem>
+            )}
           </Stack>
         )}
       </DetailsPage>

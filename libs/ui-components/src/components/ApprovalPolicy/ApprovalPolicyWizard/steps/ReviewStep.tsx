@@ -7,6 +7,8 @@ import {
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
+  Label,
+  LabelGroup,
   Stack,
   StackItem,
 } from '@patternfly/react-core';
@@ -44,7 +46,7 @@ const ReviewStep = ({ error }: { error?: unknown }) => {
           </DescriptionListGroup>
         </DescriptionList>
       </ReviewCard>
-      <ReviewCard title={t('Matching')}>
+      <ReviewCard title={t('Approval rules and labels')}>
         <DescriptionList isHorizontal isCompact>
           <DescriptionListGroup>
             <DescriptionListTerm>{t('Matching expression')}</DescriptionListTerm>
@@ -57,32 +59,38 @@ const ReviewStep = ({ error }: { error?: unknown }) => {
           <DescriptionListGroup>
             <DescriptionListTerm>{t('TPM verification')}</DescriptionListTerm>
             <DescriptionListDescription>
-              {values.requireTPMVerification ? t('Yes') : t('No')}
+              {values.requireTPMVerification ? t('Required') : t('Not required')}
             </DescriptionListDescription>
           </DescriptionListGroup>
           <ReviewLabelSection sectionId="device-labels" title={t('Fixed device labels')} labels={values.deviceLabels} />
           <DescriptionListGroup>
             <DescriptionListTerm>{t('Allowed incoming label keys')}</DescriptionListTerm>
             <DescriptionListDescription>
-              {values.allowedIncomingLabels.length > 0 ? values.allowedIncomingLabels.join(', ') : t('None')}
+              {values.allowedIncomingLabels.length > 0 ? (
+                <LabelGroup>
+                  {values.allowedIncomingLabels.map((key) => (
+                    <Label key={key}>{key}</Label>
+                  ))}
+                </LabelGroup>
+              ) : (
+                t('None')
+              )}
             </DescriptionListDescription>
           </DescriptionListGroup>
         </DescriptionList>
       </ReviewCard>
-      <ReviewCard title={t('Limits')}>
+      <ReviewCard title={t('Limits and window')}>
         <DescriptionList isHorizontal isCompact>
           <DescriptionListGroup>
-            <DescriptionListTerm>{t('Approval limit')}</DescriptionListTerm>
+            <DescriptionListTerm>{t('Automatic approval limit')}</DescriptionListTerm>
             <DescriptionListDescription>
               {values.approvalLimit === '' ? t('Unlimited') : values.approvalLimit}
             </DescriptionListDescription>
           </DescriptionListGroup>
           <DescriptionListGroup>
-            <DescriptionListTerm>{t('Auto-approval window')}</DescriptionListTerm>
+            <DescriptionListTerm>{t('Auto-approval window (days)')}</DescriptionListTerm>
             <DescriptionListDescription>
-              {values.autoApprovalWindowDays === ''
-                ? t('No window')
-                : t('{{count}} days after certificate issuance', { count: values.autoApprovalWindowDays })}
+              {values.autoApprovalWindowDays === '' ? t('Certificate validity period') : values.autoApprovalWindowDays}
             </DescriptionListDescription>
           </DescriptionListGroup>
           <CertificateTimeline certificate={certificate} windowDays={values.autoApprovalWindowDays} />

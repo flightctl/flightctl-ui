@@ -1,8 +1,18 @@
 import * as React from 'react';
-import { CodeBlock, CodeBlockCode, ExpandableSection, FormGroup, Stack, StackItem } from '@patternfly/react-core';
+import {
+  ClipboardCopy,
+  Content,
+  DescriptionList,
+  DescriptionListDescription,
+  DescriptionListGroup,
+  DescriptionListTerm,
+  ExpandableSection,
+  FormGroup,
+} from '@patternfly/react-core';
 import { type FormikErrors } from 'formik';
 
 import { useTranslation } from '../../../../hooks/useTranslation';
+import CheckboxField from '../../../form/CheckboxField';
 import FlightCtlForm from '../../../form/FlightCtlForm';
 import LabelsField from '../../../form/LabelsField';
 import SwitchField from '../../../form/SwitchField';
@@ -10,61 +20,68 @@ import TextAreaField from '../../../form/TextAreaField';
 import TextListField from '../../../form/TextListField';
 import { type ApprovalPolicyFormValues } from '../utils';
 
+import './MatchingStep.css';
+
 export const matchingStepId = 'matching';
 
 export const isMatchingStepValid = (errors: FormikErrors<ApprovalPolicyFormValues>) =>
   !errors.matchExpression && !errors.deviceLabels && !errors.allowedIncomingLabels;
 
-const exampleExpression = `systemInfo.architecture == "amd64" && systemInfo.operatingSystem in ["rhel", "centos"]`;
+const UUIDS = '["550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440001"]';
 
-const MatchingExpressionHelp = () => {
+/**
+ * The examples follow the layout of the design, using only the syntax the server accepts:
+ * a `systemInfo` field compared with `==` or `in`, joined with `&&`.
+ */
+const MatchingExpressionExamples = () => {
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = React.useState(false);
+  const examples = [
+    { label: t('Match one serial number'), expression: 'systemInfo.customInfo.serial == "N-1042"' },
+    { label: t('Match one product serial'), expression: 'systemInfo.productSerial == "WH-1042"' },
+    { label: t('Match any of several product UUIDs'), expression: `systemInfo.productUuid in ${UUIDS}` },
+    {
+      label: t('Match both a product serial and a UUID group'),
+      expression: `systemInfo.productSerial == "WH-1042" && systemInfo.productUuid in ${UUIDS}`,
+    },
+    {
+      label: t('Match any of several product serials'),
+      expression: 'systemInfo.productSerial in ["WEST-1042", "EAST-1042"]',
+    },
+  ];
 
   return (
-    <ExpandableSection
-      toggleText={isExpanded ? t('Hide expression help') : t('How match expressions work')}
-      isExpanded={isExpanded}
-      onToggle={(_, expanded) => setIsExpanded(expanded)}
-    >
-      <Stack hasGutter>
-        <StackItem>
+    <ExpandableSection toggleTextCollapsed={t('Show examples')} toggleTextExpanded={t('Hide examples')}>
+      <div className="fctl-matching-examples">
+        <Content component="p" className="pf-v6-u-mb-md">
           {t(
-            'The expression is evaluated against the system information reported in the onboarding request, available as {{variable}}. Fields use their API names, for example {{field}}.',
-            { variable: 'systemInfo', field: 'systemInfo.architecture' },
+            'Compare a reported field with a value using ==, or with a list of values using in, and combine conditions with &&. Comparisons are case-sensitive. ||, !=, has(), string functions such as startsWith, and regular expressions are not supported. If a referenced field is not reported, the policy does not match. A request is approved automatically only when exactly one policy matches it.',
           )}
-        </StackItem>
-        <StackItem>
-          {t(
-            'Only these forms are supported: the literals true or false, a field compared with ==, a field tested with in against a list of values, and any of these joined with &&. The value types must match the field type.',
-          )}
-        </StackItem>
-        <StackItem>
-          {t(
-            'If a referenced field is not reported, the expression cannot be evaluated: this policy does not match and the request stays pending for manual review.',
-          )}
-        </StackItem>
-        <StackItem>
-          {t(
-            'A request is approved automatically only when exactly one policy matches it, so keep the expressions of policies that share a certificate disjoint.',
-          )}
-        </StackItem>
-        <StackItem>
-          {t(
-            'Trust: system information in the expression is reported by the device and is not verified by the server. Turn on TPM verification below if a request must prove the device identity. The certificate used to enroll is known to the server and cannot be forged by the device.',
-          )}
-        </StackItem>
-        <StackItem>
-          <CodeBlock>
-            <CodeBlockCode>{exampleExpression}</CodeBlockCode>
-          </CodeBlock>
-        </StackItem>
-      </Stack>
+        </Content>
+        <DescriptionList isCompact orientation={{ md: 'horizontal' }} horizontalTermWidthModifier={{ md: '12rem' }}>
+          {examples.map(({ label, expression }) => (
+            <DescriptionListGroup key={expression}>
+              <DescriptionListTerm>{label}</DescriptionListTerm>
+              <DescriptionListDescription>
+                <ClipboardCopy
+                  variant="inline-compact"
+                  isReadOnly
+                  isCode
+                  hoverTip={t('Copy expression')}
+                  clickTip={t('Copied')}
+                  copyAriaLabel={t('Copy example: {{label}}', { label })}
+                >
+                  {expression}
+                </ClipboardCopy>
+              </DescriptionListDescription>
+            </DescriptionListGroup>
+          ))}
+        </DescriptionList>
+      </div>
     </ExpandableSection>
   );
 };
 
-const MatchingStep = () => {
+const MatchingStep = ({ isEdit }: { isEdit: boolean }) => {
   const { t } = useTranslation();
 
   return (
@@ -74,35 +91,50 @@ const MatchingStep = () => {
           name="matchExpression"
           isRequired
           aria-label={t('Matching expression')}
-          placeholder="true"
+          placeholder='systemInfo.productSerial in ["WEST-1042", "WEST-1043"]'
           spellCheck={false}
           minHeight="6rem"
-          helperText={t('Requests whose reported system information satisfies this expression qualify for approval.')}
+          helperText={t(
+            'Match reported serial, product serial, or product UUID. Comparisons are case-sensitive and these identifiers are not TPM-attested.',
+          )}
         />
-        <MatchingExpressionHelp />
+        <MatchingExpressionExamples />
       </FormGroup>
-      <SwitchField
+      <CheckboxField
         name="requireTPMVerification"
         label={t('Require TPM verification')}
-        helperText={t(
-          'Only server-verified TPM evidence satisfies this requirement. It is separate from the reported device identifiers.',
+        description={t(
+          'Only server-verified TPM evidence satisfies this requirement. It is separate from the reported device identifiers above.',
         )}
       />
       <FormGroup label={t('Fixed device labels')}>
         <LabelsField
           name="deviceLabels"
           addButtonText={t('Add label')}
-          helperText={t('Add fixed key-value labels. Fixed values override conflicting reported values.')}
+          helperText={t(
+            'These labels are applied to automatically approved devices. They override device-reported labels with the same key.',
+          )}
         />
       </FormGroup>
       <FormGroup label={t('Allowed incoming label keys')}>
         <TextListField
           isReadOnly={false}
           name="allowedIncomingLabels"
-          addButtonText={t('Add label key')}
-          helperText={t('Optional. Add keys from device-reported labels. Other reported keys are dropped.')}
+          addButtonText={t('Add key')}
+          helperText={t(
+            'Choose which device-reported labels to keep on automatically approved devices. Other device-reported labels are discarded.',
+          )}
         />
       </FormGroup>
+      <SwitchField
+        name="enabled"
+        label={t('Enable this policy')}
+        helperText={
+          isEdit
+            ? t('Changes take effect when you save the policy.')
+            : t('When enabled, this policy can automatically approve new requests that match its rules.')
+        }
+      />
     </FlightCtlForm>
   );
 };

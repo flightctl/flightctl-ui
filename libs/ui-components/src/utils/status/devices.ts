@@ -450,10 +450,14 @@ export const getDeviceFilterValueLabel = (t: TFunction, key: DeviceTextFilterKey
 };
 
 /** A one-item page of the devices admitted with a certificate: the list metadata carries the total. */
-export const getCertificateDevicesCountEndpoint = (certificateName: string): string => {
+export const getCertificateDevicesCountEndpoint = (certificateName: string, flaggedOnly = false): string => {
   if (!isValidEnrollmentCertificateFilter(certificateName)) {
     return '';
   }
-  const params = new URLSearchParams({ fieldSelector: `enrollmentCertificateName=${certificateName}`, limit: '1' });
+  const fieldSelector = getCredentialFieldSelectors(
+    certificateName,
+    flaggedOnly ? CredentialFlagState.Active : undefined,
+  ).join(',');
+  const params = new URLSearchParams({ fieldSelector, limit: '1' });
   return `devices?${params.toString()}`;
 };

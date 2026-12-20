@@ -1,0 +1,18 @@
+.fctl-matching-examples {
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);
+  border: var(--pf-t--global--border--width--box--default) solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--medium);
+  background-color: var(--pf-t--global--background--color--secondary--default);
+}
+
+.fctl-matching-examples .pf-v6-c-description-list {
+  --pf-v6-c-description-list__term--FontWeight: var(--pf-t--global--font--weight--body--default);
+  --pf-v6-c-description-list__term--FontSize: var(--pf-t--global--font--size--body--sm);
+  --pf-v6-c-description-list__group--RowGap: var(--pf-t--global--spacer--xs);
+}
+
+.fctl-matching-examples .pf-v6-c-clipboard-copy {
+  --pf-v6-c-clipboard-copy__text--m-code--FontSize: var(--pf-t--global--font--size--body--sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

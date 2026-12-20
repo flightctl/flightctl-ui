@@ -71,12 +71,15 @@ export const getDevicesEndpoint = ({
     queryUtils.addTextContainsCondition(fieldSelectors, 'metadata.nameOrAlias', nameOrAlias);
   }
 
-  fieldSelectors.push(
-    ...getCredentialFieldSelectors(
-      textFilters?.[FilterSearchParams.EnrollmentCertificate],
-      textFilters?.[FilterSearchParams.CredentialFlag],
-    ),
-  );
+  // Credential filters apply to enrolled devices only: the decommissioned view cannot show or clear them
+  if (!onlyDecommissioned) {
+    fieldSelectors.push(
+      ...getCredentialFieldSelectors(
+        textFilters?.[FilterSearchParams.EnrollmentCertificate],
+        textFilters?.[FilterSearchParams.CredentialFlag],
+      ),
+    );
+  }
 
   if (onlyFleetless) {
     fieldSelectors.push('!metadata.owner');

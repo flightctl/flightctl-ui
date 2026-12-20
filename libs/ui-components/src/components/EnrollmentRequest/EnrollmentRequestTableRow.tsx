@@ -86,7 +86,8 @@ const EnrollmentRequestTableRow: React.FC<EnrollmentRequestTableRow> = ({
     });
   }
   if (canDelete) {
-    dangerActions.push(deleteAction({ resourceId: erName }));
+    // Short verb, consistent with the other onboarding actions (Approve, Reject)
+    dangerActions.push({ ...deleteAction({ resourceId: erName }), title: t('Delete') });
   }
   const actionItems = buildAllDropdownActions(regularActions, dangerActions);
 

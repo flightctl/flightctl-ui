@@ -4,10 +4,10 @@ import { type FormikErrors, useFormikContext } from 'formik';
 
 import { useTranslation } from '../../../../hooks/useTranslation';
 import { getErrorMessage } from '../../../../utils/error';
+import { getCertificateExpiryText } from '../../../../utils/status/certificateSigningRequest';
 import FlightCtlForm from '../../../form/FlightCtlForm';
 import FormSelect from '../../../form/FormSelect';
 import NameField from '../../../form/NameField';
-import SwitchField from '../../../form/SwitchField';
 import { getDnsSubdomainValidations } from '../../../form/validations';
 import { useActiveEnrollmentCertificates } from '../../../Certificate/useActiveEnrollmentCertificates';
 import { type ApprovalPolicyFormValues } from '../utils';
@@ -39,6 +39,8 @@ const GeneralStep = ({ isEdit, currentCertificateName }: GeneralStepProps) => {
     });
     return items;
   }, [certificates]);
+
+  const selectedCertificate = certificates.find((csr) => csr.metadata.name === values.certificateName);
 
   React.useEffect(() => {
     if (!isEdit && !isLoading && !error && values.certificateName && !(values.certificateName in certificateItems)) {
@@ -91,22 +93,14 @@ const GeneralStep = ({ isEdit, currentCertificateName }: GeneralStepProps) => {
               name="certificateName"
               items={certificateItems}
               placeholderText={t('Select a certificate')}
-              helperText={t(
-                'Only active certificates are listed. Several policies with disjoint match expressions can use the same certificate.',
-              )}
+              helperText={
+                selectedCertificate &&
+                t('Expires {{expiry}}.', { expiry: getCertificateExpiryText(t, selectedCertificate) })
+              }
             />
           </>
         )}
       </FormGroup>
-      <SwitchField
-        name="enabled"
-        label={t('Enable this policy')}
-        helperText={
-          isEdit
-            ? t('Changes take effect when you save the policy.')
-            : t('When enabled, this policy can automatically approve new requests that match its rules.')
-        }
-      />
     </FlightCtlForm>
   );
 };

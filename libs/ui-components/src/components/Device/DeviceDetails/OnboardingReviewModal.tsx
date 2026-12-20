@@ -31,7 +31,7 @@ import {
 } from '@flightctl/types';
 
 import { useFetch } from '../../../hooks/useFetch';
-import { useFetchPeriodically } from '../../../hooks/useFetchPeriodically';
+import { useFetchOnce } from '../../../hooks/useFetchOnce';
 import { Link, ROUTE } from '../../../hooks/useNavigate';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { RESOURCE, VERB } from '../../../types/rbac';
@@ -70,22 +70,23 @@ const OnboardingReviewModal = ({ device, canDecommission, onDecommission, onClos
     { kind: RESOURCE.CERTIFICATE_SIGNING_REQUEST, verb: VERB.GET },
     { kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.GET },
   ]);
-  const [error, setError] = React.useState<string>();
+  const [clearFlagError, setClearFlagError] = React.useState<string>();
 
   const deviceName = device.metadata.name as string;
   const alias = device.metadata.labels?.alias;
   const override = device.status?.enrollmentCredential?.override;
   const canResolve = !override && (canClearFlag || canDecommission);
 
-  // The onboarding request has the same name as the device, and records the certificate and the policy
-  const [request, , requestError] = useFetchPeriodically<EnrollmentRequest>({
-    endpoint: canViewRequest ? `enrollmentrequests/${deviceName}` : '',
-  });
+  // The onboarding request has the same name as the device, and records the certificate and the policy.
+  // Both are fetched once: the request no longer changes after approval, nor the certificate after revocation.
+  const [request, , requestError] = useFetchOnce<EnrollmentRequest>(
+    canViewRequest ? `enrollmentrequests/${deviceName}` : '',
+  );
   const certificateName = request?.status?.enrollmentCertificateName;
   const policyName = request?.status?.enrollmentPolicyName;
-  const [certificate, isCertificateLoading, certificateError] = useFetchPeriodically<CertificateSigningRequest>({
-    endpoint: canViewCertificate && certificateName ? `certificatesigningrequests/${certificateName}` : '',
-  });
+  const [certificate, isCertificateLoading, certificateError] = useFetchOnce<CertificateSigningRequest>(
+    canViewCertificate && certificateName ? `certificatesigningrequests/${certificateName}` : '',
+  );
 
   const certificateLink =
     canViewCertificate && certificateName ? (
@@ -128,14 +129,14 @@ const OnboardingReviewModal = ({ device, canDecommission, onDecommission, onClos
       })}
       validateOnMount
       onSubmit={async ({ note }) => {
-        setError(undefined);
+        setClearFlagError(undefined);
         try {
           await post<DeviceEnrollmentCredentialOverrideRequest>(`devices/${deviceName}/enrollmentcredential/override`, {
             reason: note.trim(),
           });
           onClose(true);
         } catch (e) {
-          setError(getErrorMessage(e));
+          setClearFlagError(getErrorMessage(e));
         }
       }}
     >
@@ -211,7 +212,7 @@ const OnboardingReviewModal = ({ device, canDecommission, onDecommission, onClos
                     {approvedAt ? (
                       <Trans
                         t={t}
-                        i18nKey="<policy>{{name}}</policy> automatically approved this device {{time}}."
+                        i18nKey="<policy>{{name}}</policy> automatically approved this device at {{time}}."
                         values={{ name: policyName, time: getDateDisplay(approvedAt) }}
                         components={{ policy: policyLink }}
                       />
@@ -338,10 +339,10 @@ const OnboardingReviewModal = ({ device, canDecommission, onDecommission, onClos
                   </Content>
                 </StackItem>
               )}
-              {error && (
+              {clearFlagError && (
                 <StackItem>
                   <Alert isInline variant="danger" title={t('The flag could not be cleared')}>
-                    {error}
+                    {clearFlagError}
                   </Alert>
                 </StackItem>
               )}

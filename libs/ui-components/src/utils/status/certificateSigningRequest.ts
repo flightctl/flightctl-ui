@@ -2,6 +2,7 @@ import { type TFunction } from 'i18next';
 import { type CertificateSigningRequest, ConditionStatus, ConditionType } from '@flightctl/types';
 
 import { getDateNoTimeDisplay } from '../dates';
+import { type UsedByPoliciesState } from './certificatePolicyJoin';
 import { type StatusItem } from './common';
 
 export enum CertificateSigningRequestDisplayStatus {
@@ -178,4 +179,27 @@ export const getMaxApprovalWindowDays = (csr: CertificateSigningRequest): number
     return undefined;
   }
   return Math.floor((expiry.getTime() - new Date(issuedAt).getTime()) / MS_PER_DAY);
+};
+
+/**
+ * Why the certificate cannot be deleted yet, mirroring the server conditions that reject the deletion (409):
+ * the devices of a revoked certificate are still being flagged, or approval policies still reference it.
+ * When the policies cannot be checked, deletion is allowed and the server reports a conflict.
+ */
+export const getCertificateDeleteDisabledReason = (
+  t: TFunction,
+  csr: CertificateSigningRequest,
+  policies: UsedByPoliciesState,
+): string | undefined => {
+  const revocation = csr.status?.revocation;
+  if (revocation && !revocation.flaggingCompletedAt) {
+    return t('The certificate can be deleted after the devices that used it are flagged.');
+  }
+  if (policies.status === 'loading') {
+    return t('Checking the approval policies that use this certificate.');
+  }
+  if (policies.status === 'ready' && policies.names.length > 0) {
+    return t('Remove this certificate from the approval policies that use it before deleting it.');
+  }
+  return undefined;
 };

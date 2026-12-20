@@ -9,6 +9,7 @@ import {
 
 import {
   CertificateSigningRequestDisplayStatus,
+  getCertificateDeleteDisabledReason,
   getCertificateExpiryText,
   getCertificateRemainingDays,
   getCertificateStatusItems,
@@ -288,5 +289,42 @@ describe('getMaxApprovalWindowDays', () => {
   it('is undefined when the issuance time or the expiry is unknown', () => {
     expect(getMaxApprovalWindowDays(buildCsr({ expirationSeconds: 3600 }))).toBeUndefined();
     expect(getMaxApprovalWindowDays(buildCsr({ issuedAt: '2026-01-01T00:00:00Z' }))).toBeUndefined();
+  });
+});
+
+describe('getCertificateDeleteDisabledReason', () => {
+  const ready = (names: string[]) => ({ status: 'ready' as const, names });
+
+  it('allows deleting a certificate that no policy uses', () => {
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({}), ready([]))).toBeUndefined();
+  });
+
+  it('blocks deleting while the devices of a revoked certificate are being flagged', () => {
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({ revoked: true }), ready([]))).toBe(
+      'The certificate can be deleted after the devices that used it are flagged.',
+    );
+  });
+
+  it('allows deleting a revoked certificate once its devices are flagged', () => {
+    const csr = buildCsr({ revoked: true });
+    csr.status!.revocation!.flaggingCompletedAt = '2026-01-03T00:00:00Z';
+    expect(getCertificateDeleteDisabledReason(t, csr, ready([]))).toBeUndefined();
+  });
+
+  it('blocks deleting a certificate that approval policies use', () => {
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({}), ready(['north']))).toBe(
+      'Remove this certificate from the approval policies that use it before deleting it.',
+    );
+  });
+
+  it('waits for the policies to load', () => {
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({}), { status: 'loading' })).toBe(
+      'Checking the approval policies that use this certificate.',
+    );
+  });
+
+  it('leaves the check to the server when the policies cannot be listed', () => {
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({}), { status: 'unavailable' })).toBeUndefined();
+    expect(getCertificateDeleteDisabledReason(t, buildCsr({}), { status: 'error' })).toBeUndefined();
   });
 });
