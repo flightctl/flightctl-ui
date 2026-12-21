@@ -40,9 +40,28 @@ export type PermissionsContextType = {
   loading: boolean;
   error: string | undefined;
   checkPermissions: (permissions: PermissionCheck[]) => boolean[];
+  /**
+   * Re-reads the permission list and evaluates the checks against the fresh answer, so a caller
+   * that must not act on a stale grant can confirm one. The context is updated with the result.
+   * A failed read denies every check: the API decides what a caller may do, and this says nothing
+   * on its behalf.
+   */
+  refreshPermissions: (permissions: PermissionCheck[]) => Promise<boolean[]>;
 };
 
 const PermissionsContext = React.createContext<PermissionsContextType | undefined>(undefined);
+
+/** Permission lists are small and compared by value, so an unchanged refresh re-renders nothing. */
+const arePermissionsEqual = (a: Permission[], b: Permission[]): boolean =>
+  a.length === b.length &&
+  a.every((permission, index) => {
+    const other = b[index];
+    return (
+      permission.resource === other.resource &&
+      permission.operations.length === other.operations.length &&
+      permission.operations.every((operation, opIndex) => operation === other.operations[opIndex])
+    );
+  });
 
 export const PermissionsContextProvider = ({ children }: React.PropsWithChildren) => {
   const [userPermissions, setUserPermissions] = React.useState<Permission[]>([]);
@@ -51,18 +70,25 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
   const { currentOrganization } = useOrganizationGuardContext();
 
   const orgId = currentOrganization?.id;
+  const orgIdRef = React.useRef(orgId);
+  orgIdRef.current = orgId;
+  // Bumped by every organization selection and every refresh. Only the holder of the newest value
+  // may publish permissions, so a late response never replaces a newer one, nor those of a
+  // selection made since (including a return to the same organization).
+  const publishGenerationRef = React.useRef(0);
 
   const { get } = useFetch();
 
   React.useEffect(() => {
     const abortController = new AbortController();
+    const generation = ++publishGenerationRef.current;
 
     const loadPermissions = async () => {
       setLoading(true);
       setError(undefined);
       try {
         const response = await get<PermissionList>('auth/permissions', abortController.signal);
-        if (!abortController.signal.aborted) {
+        if (!abortController.signal.aborted && generation === publishGenerationRef.current) {
           setUserPermissions(response.permissions);
         }
       } catch (err) {
@@ -94,13 +120,37 @@ export const PermissionsContextProvider = ({ children }: React.PropsWithChildren
     [userPermissions],
   );
 
+  const refreshPermissions = React.useCallback(
+    async (permissionChecks: PermissionCheck[]): Promise<boolean[]> => {
+      if (!orgId) {
+        return permissionChecks.map(() => false);
+      }
+      const generation = ++publishGenerationRef.current;
+      try {
+        const response = await get<PermissionList>('auth/permissions');
+        const permissions = response.permissions;
+        // A superseded answer (a newer refresh, or another organization selection, began meanwhile)
+        // is neither published nor reported: callers must not act on a grant that may be withdrawn.
+        if (generation !== publishGenerationRef.current || orgId !== orgIdRef.current) {
+          return permissionChecks.map(() => false);
+        }
+        setUserPermissions((prev) => (arePermissionsEqual(prev, permissions) ? prev : permissions));
+        return permissionChecks.map((permissionCheck) => isPermissionAllowed(permissions, permissionCheck));
+      } catch {
+        return permissionChecks.map(() => false);
+      }
+    },
+    [get, orgId],
+  );
+
   const value = React.useMemo(
     () => ({
       loading,
       error,
       checkPermissions,
+      refreshPermissions,
     }),
-    [loading, error, checkPermissions],
+    [loading, error, checkPermissions, refreshPermissions],
   );
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
