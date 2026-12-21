@@ -35,15 +35,35 @@ const CONTENT_TYPES = {
 
 const sendFile = (res, filePath) => {
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath).pipe(res);
+  const stream = fs.createReadStream(filePath);
+  stream
+    .on('open', () => {
+      res.writeHead(200, { 'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream' });
+      stream.pipe(res);
+    })
+    .on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(500);
+        res.end();
+      } else {
+        res.destroy();
+      }
+    });
 };
 
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent(new URL(req.url, `http://localhost:${PORT}`).pathname);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(new URL(req.url, `http://localhost:${PORT}`).pathname);
+  } catch {
+    res.writeHead(400);
+    res.end('Bad Request');
+    return;
+  }
   // Resolve inside DIST_DIR and reject anything that escapes it (path traversal).
-  const resolved = path.join(DIST_DIR, urlPath);
-  if (!resolved.startsWith(DIST_DIR)) {
+  // The boundary check must include path.sep so a sibling like "dist-evil" does not pass.
+  const resolved = path.resolve(DIST_DIR, `.${urlPath}`);
+  if (resolved !== DIST_DIR && !resolved.startsWith(DIST_DIR + path.sep)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

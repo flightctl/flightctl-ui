@@ -4,8 +4,30 @@ const path = require('path');
 const YAML = require('js-yaml');
 
 const CONDITION_TYPE_PATH = path.resolve(__dirname, '../models/ConditionType.ts');
+const PACKAGE_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_DESCRIPTION = 'Type of condition in CamelCase.';
 const TS_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+// Resolve a CLI-provided path and confine it to this package (path traversal defense)
+function resolveInputPath(inputPath) {
+  const resolved = path.resolve(inputPath);
+  if (!/\.(ya?ml|json)$/i.test(resolved)) {
+    throw new Error(`Input path must be a .yaml, .yml or .json file: ${inputPath}`);
+  }
+  return resolved;
+}
+
+function resolveOutputPath(outputPath) {
+  const resolved = path.resolve(outputPath);
+  if (!resolved.toLowerCase().endsWith('.ts')) {
+    throw new Error(`Output path must be a .ts file: ${outputPath}`);
+  }
+  const relative = path.relative(PACKAGE_ROOT, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new Error(`Output path must stay inside ${PACKAGE_ROOT}: ${outputPath}`);
+  }
+  return resolved;
+}
 
 function validateMemberName(name, index) {
   if (typeof name !== 'string' || !TS_IDENTIFIER.test(name)) {
@@ -106,7 +128,8 @@ function parseOpenApiInput(input) {
 async function fixConditionType(input, outputPath = CONDITION_TYPE_PATH) {
   const conditionType = extractConditionType(parseOpenApiInput(input));
   const source = buildConditionTypeSource(conditionType);
-  await fs.writeFile(outputPath, source, 'utf8');
+  const targetPath = resolveOutputPath(outputPath);
+  await fs.writeFile(targetPath, source, 'utf8');
   return conditionType;
 }
 
@@ -121,16 +144,16 @@ if (require.main === module) {
 
   async function main() {
     const inputPath = process.argv[2];
-    const outputPath = process.argv[3] || CONDITION_TYPE_PATH;
 
     if (!inputPath) {
-      console.error('Usage: node fix-condition-type.js <openapi.yaml> [output.ts]');
+      console.error('Usage: node fix-condition-type.js <openapi.yaml>');
       process.exit(1);
     }
 
-    const input = fsSync.readFileSync(inputPath, 'utf8');
-    const conditionType = await fixConditionType(input, outputPath);
-    console.log(`✅ Wrote ${conditionType.varnames.length} ConditionType entries to ${outputPath}`);
+    const resolvedInput = resolveInputPath(inputPath);
+    const input = fsSync.readFileSync(resolvedInput, 'utf8');
+    const conditionType = await fixConditionType(input);
+    console.log(`✅ Wrote ${conditionType.varnames.length} ConditionType entries to ${CONDITION_TYPE_PATH}`);
   }
 
   main().catch((error) => {
