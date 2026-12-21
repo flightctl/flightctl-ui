@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type DeviceLogFailure, DeviceLogReason } from './deviceLogsApi';
 import {
-  DeviceLogsAgentCapability,
   type DeviceLogsGrants,
   DeviceLogsTransport,
   canFallBackToConsole,
-  getDeviceLogsAgentCapability,
   getDeviceLogsContextKey,
   isDeviceLogsGrantWithdrawn,
   isDeviceLogsUnavailable,
@@ -18,106 +16,73 @@ const logsOnly: DeviceLogsGrants = { canGetDeviceLogs: true, canGetDeviceConsole
 const consoleOnly: DeviceLogsGrants = { canGetDeviceLogs: false, canGetDeviceConsole: true };
 const noGrants: DeviceLogsGrants = { canGetDeviceLogs: false, canGetDeviceConsole: false };
 
-describe('getDeviceLogsAgentCapability', () => {
-  it.each(['1.5.0', '1.5.9', '1.6.0', '2.0.0', 'v1.5.0', '1.5'])(
-    'When the agent reports %s, it should be judged capable',
-    (agentVersion) => {
-      expect(getDeviceLogsAgentCapability(agentVersion)).toBe(DeviceLogsAgentCapability.SUPPORTED);
-    },
-  );
-
-  it.each(['1.5.0-rc1', '1.5.0-rc.1', 'v1.5.0-rc1', '1.5.0-0.20260101git1234567', '1.5.0+build.7'])(
-    'When the agent reports the prerelease %s, it should be judged capable',
-    (agentVersion) => {
-      // A release candidate of the first supporting release does implement the feature, so
-      // ordering it below its own release would refuse an agent that can answer.
-      expect(getDeviceLogsAgentCapability(agentVersion)).toBe(DeviceLogsAgentCapability.SUPPORTED);
-    },
-  );
-
-  it.each(['1.4.0', '1.4.9', '1.0.0', '0.9.0', 'v1.4.0', '1.4', '1.4.0-rc1'])(
-    'When the agent reports %s, it should be judged too old',
-    (agentVersion) => {
-      expect(getDeviceLogsAgentCapability(agentVersion)).toBe(DeviceLogsAgentCapability.UNSUPPORTED);
-    },
-  );
-
-  it.each([undefined, '', '   ', 'unknown', 'devel', '1.5.0.1', '1'])(
-    'When the agent reports %s, it should stay unknown',
-    (agentVersion) => {
-      // An absence of information is not a verdict: the request proceeds and the service answers.
-      expect(getDeviceLogsAgentCapability(agentVersion)).toBe(DeviceLogsAgentCapability.UNKNOWN);
-    },
-  );
-});
-
 describe('selectDeviceLogsTransport', () => {
   it('When neither grant is held, it should retrieve nothing', () => {
-    expect(selectDeviceLogsTransport({ grants: noGrants, agentVersion: '1.5.0' })).toBe(DeviceLogsTransport.NONE);
+    expect(selectDeviceLogsTransport({ grants: noGrants, deviceLogsSupported: true })).toBe(DeviceLogsTransport.NONE);
   });
 
-  it('When only the console grant is held, it should use the console transport', () => {
-    expect(selectDeviceLogsTransport({ grants: consoleOnly, agentVersion: '1.5.0' })).toBe(DeviceLogsTransport.CONSOLE);
-  });
-
-  it('When only the console grant is held and the agent is new, it should still use the console', () => {
-    expect(selectDeviceLogsTransport({ grants: consoleOnly, agentVersion: '9.9.9' })).toBe(DeviceLogsTransport.CONSOLE);
-  });
-
-  it.each(['1.5.0', '1.6.0', undefined, 'unknown'])(
-    'When the logs grant is held and the agent reports %s, it should use the API',
-    (agentVersion) => {
-      expect(selectDeviceLogsTransport({ grants: bothGrants, agentVersion })).toBe(DeviceLogsTransport.REST);
+  it.each([true, false, undefined])(
+    'When only the console grant is held and the agent reports support as %s, it should use the console transport',
+    (deviceLogsSupported) => {
+      expect(selectDeviceLogsTransport({ grants: consoleOnly, deviceLogsSupported })).toBe(DeviceLogsTransport.CONSOLE);
     },
   );
 
-  it('When both grants are held and the agent is known to be too old, it should use the console', () => {
-    expect(selectDeviceLogsTransport({ grants: bothGrants, agentVersion: '1.4.0' })).toBe(DeviceLogsTransport.CONSOLE);
+  it('When both grants are held and the agent reports support, it should use the API', () => {
+    expect(selectDeviceLogsTransport({ grants: bothGrants, deviceLogsSupported: true })).toBe(DeviceLogsTransport.REST);
   });
 
-  it('When only the logs grant is held and the agent is known to be too old, it should still use the API', () => {
+  it.each([false, undefined])(
+    'When both grants are held and the agent reports support as %s, it should use the console',
+    (deviceLogsSupported) => {
+      expect(selectDeviceLogsTransport({ grants: bothGrants, deviceLogsSupported })).toBe(DeviceLogsTransport.CONSOLE);
+    },
+  );
+
+  it('When only the logs grant is held and the agent does not report support, it should still use the API', () => {
     // A caller without the console grant never opens a console session; the service answers.
-    expect(selectDeviceLogsTransport({ grants: logsOnly, agentVersion: '1.4.0' })).toBe(DeviceLogsTransport.REST);
+    expect(selectDeviceLogsTransport({ grants: logsOnly, deviceLogsSupported: false })).toBe(DeviceLogsTransport.REST);
   });
 
   it('When the service has already refused the agent, it should not attempt the API again', () => {
     expect(
-      selectDeviceLogsTransport({ grants: bothGrants, agentVersion: '1.5.0', isAgentCapabilityRefused: true }),
+      selectDeviceLogsTransport({ grants: bothGrants, deviceLogsSupported: true, isAgentCapabilityRefused: true }),
     ).toBe(DeviceLogsTransport.CONSOLE);
   });
 
   it('When the service has refused the agent but no console grant is held, it should keep the API', () => {
-    expect(selectDeviceLogsTransport({ grants: logsOnly, agentVersion: '1.5.0', isAgentCapabilityRefused: true })).toBe(
-      DeviceLogsTransport.REST,
-    );
+    expect(
+      selectDeviceLogsTransport({ grants: logsOnly, deviceLogsSupported: true, isAgentCapabilityRefused: true }),
+    ).toBe(DeviceLogsTransport.REST);
   });
 });
 
 describe('isDeviceLogsUnavailable', () => {
-  it('When only the logs grant is held and the agent is too old, it should report logs unavailable', () => {
-    expect(isDeviceLogsUnavailable({ grants: logsOnly, agentVersion: '1.4.0' })).toBe(true);
-  });
-
-  it.each(['1.5.0', '1.6.0', undefined, 'unknown'])(
-    'When only the logs grant is held and the agent reports %s, it should allow the API attempt',
-    (agentVersion) => {
-      expect(isDeviceLogsUnavailable({ grants: logsOnly, agentVersion })).toBe(false);
+  it.each([false, undefined])(
+    'When only the logs grant is held and the agent reports support as %s, it should report logs unavailable',
+    (deviceLogsSupported) => {
+      expect(isDeviceLogsUnavailable({ grants: logsOnly, deviceLogsSupported })).toBe(true);
     },
   );
 
+  it('When only the logs grant is held and the agent reports support, it should allow the API attempt', () => {
+    expect(isDeviceLogsUnavailable({ grants: logsOnly, deviceLogsSupported: true })).toBe(false);
+  });
+
   it('When the console grant offers a fallback, it should not report logs unavailable', () => {
-    expect(isDeviceLogsUnavailable({ grants: bothGrants, agentVersion: '1.4.0' })).toBe(false);
+    expect(isDeviceLogsUnavailable({ grants: bothGrants, deviceLogsSupported: false })).toBe(false);
   });
 
   it('When only the console grant is held, it should not report logs unavailable', () => {
-    expect(isDeviceLogsUnavailable({ grants: consoleOnly, agentVersion: '1.4.0' })).toBe(false);
+    expect(isDeviceLogsUnavailable({ grants: consoleOnly, deviceLogsSupported: false })).toBe(false);
   });
 });
 
 const capabilityRefusal: DeviceLogFailure = {
   code: 501,
   reason: DeviceLogReason.CAPABILITY_UNSUPPORTED,
-  message: 'device dev-1 reports agent version 1.4.0, and device log retrieval requires 1.5 or later',
+  message:
+    'device dev-1 has not reported support for device log retrieval; upgrade the agent to a version that supports it',
 };
 
 const eligibleFallback = {
@@ -166,7 +131,7 @@ describe('canFallBackToConsole', () => {
 const baseContext = {
   deviceId: 'dev-1',
   organizationId: 'org-a',
-  agentVersion: '1.5.0',
+  deviceLogsSupported: true as boolean | undefined,
   grants: bothGrants,
 };
 
@@ -183,8 +148,8 @@ describe('getDeviceLogsContextKey', () => {
 
   it.each([
     ['device', { deviceId: 'dev-2' }],
-    ['agent version', { agentVersion: '1.6.0' }],
-    ['missing agent version', { agentVersion: undefined }],
+    ['log capability', { deviceLogsSupported: false }],
+    ['missing log capability', { deviceLogsSupported: undefined }],
     ['logs grant', { grants: consoleOnly }],
     ['console grant', { grants: logsOnly }],
   ])('When the %s changes, it should name another context', (_name, override) => {

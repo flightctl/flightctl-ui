@@ -313,7 +313,12 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
             {canViewLogs && (
               <Route
                 path="logs"
-                element={<DeviceLogsTab deviceId={deviceId} agentVersion={device.status?.systemInfo?.agentVersion} />}
+                element={
+                  <DeviceLogsTab
+                    deviceId={deviceId}
+                    deviceLogsSupported={device.status?.systemInfo?.deviceLogsSupported}
+                  />
+                }
               />
             )}
             <Route path="events" element={<EventsCard kind={ResourceKind.DEVICE} objId={deviceId} />} />

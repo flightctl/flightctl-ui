@@ -23,21 +23,21 @@ const DEVICE_LOGS_PERMISSIONS = [DEVICE_LOGS_PERMISSION, DEVICE_CONSOLE_PERMISSI
 
 export type UseDeviceLogsArgs = {
   deviceId: string;
-  /** Agent version the device reported, if it has reported one. */
-  agentVersion?: string;
+  /** Whether the device's agent reports support for the device logs API. */
+  deviceLogsSupported?: boolean;
 };
 
 /**
  * Drives device log retrieval over whichever transport the caller's grants and the device's agent
  * allow, and keeps the choice honest while the tab is open.
  *
- * Everything here is scoped to the device, the organization, the reported agent version and the
+ * Everything here is scoped to the device, the organization, the reported log capability and the
  * grants held: a change to any of them abandons the work in flight, drops what is on screen and
  * decides again from scratch, so output read under one context is never shown under another. The
  * grants themselves are re-read on the site-standard polling period, because the service may
  * withdraw one at any time and it, not this hook, is the authority on what may be read.
  */
-export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): DeviceLogsController => {
+export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsArgs): DeviceLogsController => {
   const { currentOrganization } = useOrganizationGuardContext();
   const { checkPermissions, refreshPermissions } = usePermissionsContext();
 
@@ -45,12 +45,12 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
   const [canGetDeviceLogs, canGetDeviceConsole] = checkPermissions(DEVICE_LOGS_PERMISSIONS);
   const grants: DeviceLogsGrants = { canGetDeviceLogs, canGetDeviceConsole };
 
-  const contextKey = getDeviceLogsContextKey({ deviceId, organizationId, agentVersion, grants });
+  const contextKey = getDeviceLogsContextKey({ deviceId, organizationId, deviceLogsSupported, grants });
 
   const consoleLogs = useDeviceConsoleLogs({ deviceId });
   const restLogs = useDeviceRestLogs({ deviceId });
 
-  /** Context in which the service refused this device's logs for an agent it judged too old. */
+  /** Context in which the service refused this device's logs for an agent that cannot answer them. */
   const [agentCapabilityRefusedIn, setAgentCapabilityRefusedIn] = React.useState<string>();
 
   /** The transport that produced what is on screen, once a retrieval has run under it. */
@@ -58,10 +58,10 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
 
   const preferredTransport = selectDeviceLogsTransport({
     grants,
-    agentVersion,
+    deviceLogsSupported,
     isAgentCapabilityRefused: agentCapabilityRefusedIn === contextKey,
   });
-  const isLogRetrievalUnavailable = isDeviceLogsUnavailable({ grants, agentVersion });
+  const isLogRetrievalUnavailable = isDeviceLogsUnavailable({ grants, deviceLogsSupported });
   // What is on screen was produced by the transport that ran, so that is what is shown until a
   // new retrieval runs or the output is discarded; the preference only decides the next one.
   const transport = activeTransport ?? preferredTransport;
@@ -88,9 +88,9 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
     restRef.current.closeSession();
   }, []);
 
-  // Leaving a device, an organization or an agent version behind ends that context's retrievals
+  // Leaving a device, an organization or a log capability behind ends that context's retrievals
   // and discards its output, as does leaving the tab, navigating away or unmounting.
-  const scopeKey = [deviceId, organizationId, agentVersion ?? ''].join('\u0000');
+  const scopeKey = [deviceId, organizationId, String(deviceLogsSupported)].join('\u0000');
   const scopeKeyRef = React.useRef(scopeKey);
   scopeKeyRef.current = scopeKey;
   React.useEffect(() => {
@@ -162,14 +162,14 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
         return false;
       }
 
-      // The service judged the agent too old before it sent anything. The console transport can
-      // still read this device's logs, but only for a caller who holds the console grant now:
-      // the grant is re-read rather than taken from the render this action started in.
+      // The service refused the device's logs before it sent anything. The console transport can
+      // still read them, but only for a caller who holds the console grant now: the grant is
+      // re-read rather than taken from the render this action started in.
       const [hasFreshConsoleGrant] = await refreshPermissions([DEVICE_CONSOLE_PERMISSION]);
       const mayFallBack = canFallBackToConsole({
         failure: result.failure,
         hasContent: false,
-        // The device, organization and agent version the attempt was made for must still be the
+        // The device, organization and log capability the attempt was made for must still be the
         // ones on screen. A grant that changed meanwhile is the point of re-reading it, not a
         // reason to abandon the attempt.
         isCurrentRequest: isCurrentAction() && startedScope === scopeKeyRef.current,

@@ -59,10 +59,7 @@ type ActiveSearch = {
 };
 
 /** The controller surface shared by every transport; truncation, the API flag and retrieval availability belong to the combined hook. */
-type ConsoleLogsController = Omit<
-  DeviceLogsController,
-  'isTruncated' | 'usesLogsApi' | 'isLogRetrievalUnavailable'
->;
+type ConsoleLogsController = Omit<DeviceLogsController, 'isTruncated' | 'usesLogsApi' | 'isLogRetrievalUnavailable'>;
 
 export type UseDeviceConsoleLogsArgs = {
   deviceId: string;

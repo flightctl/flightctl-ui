@@ -20,11 +20,11 @@ import {
 } from '../../../utils/deviceLogDownload';
 import { UserPreferencesContext } from '../../Masthead/UserPreferencesProvider';
 import {
+  DeviceLogsApiUnavailable,
   DeviceLogsDisconnectedBanner,
   DeviceLogsEmptyState,
   DeviceLogsRetrievalError,
   DeviceLogsTruncatedBanner,
-  DeviceLogsApiUnavailable,
 } from './DeviceLogsEmptyState';
 import DeviceLogsSearchToolbar from './DeviceLogsSearchToolbar';
 import DeviceLogsInnerToolbar from './DeviceLogsInnerToolbar';
@@ -35,8 +35,8 @@ const LOG_VIEWER_HEIGHT = 700;
 
 type DeviceLogsTabProps = {
   deviceId: string;
-  /** Agent version the device reported, used to pick the log transport. */
-  agentVersion?: string;
+  /** Whether the device's agent reports support for the device logs API. */
+  deviceLogsSupported?: boolean;
 };
 
 // Adds an extra delay to "Retrieve logs", to ensure the Cancel button and the new action results can be observed clearly.
@@ -47,7 +47,7 @@ const toSnapshotParams = (params: DeviceLogSearchParams): DeviceLogSearchParams 
   showLiveLogs: false,
 });
 
-const DeviceLogsTab = ({ deviceId, agentVersion }: DeviceLogsTabProps) => {
+const DeviceLogsTab = ({ deviceId, deviceLogsSupported }: DeviceLogsTabProps) => {
   const { t } = useTranslation();
   const { settings } = useAppContext();
   const { resolvedTheme } = React.useContext(UserPreferencesContext);
@@ -72,10 +72,7 @@ const DeviceLogsTab = ({ deviceId, agentVersion }: DeviceLogsTabProps) => {
     closeSession,
     clearLiveLogsPreference,
     retrySearch,
-  } = useDeviceLogs({
-    deviceId,
-    agentVersion,
-  });
+  } = useDeviceLogs({ deviceId, deviceLogsSupported });
 
   const finishRetrievePending = React.useCallback(async () => {
     if (retrievePendingStartedAtRef.current === 0) {

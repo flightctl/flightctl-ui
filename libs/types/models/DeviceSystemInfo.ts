@@ -39,7 +39,11 @@ export type DeviceSystemInfo = {
    */
   configResourcesSupported?: boolean;
   /**
-   * Whether the agent reports RollingBack throughout a rollback reboot, allowing Rebooting to identify a forward update reboot. Omitted when the agent does not report this capability.
+   * Whether the agent supports retrieving device logs through the device logs API. Omitted when the agent does not report support.
+   */
+  deviceLogsSupported?: boolean;
+  /**
+   * Whether the agent distinguishes a forward update reboot from a rollback reboot in the Updating condition reason. Only true confirms that Reason=Rebooting is a forward update; older agents omit the field. Deploy servers that recognize this field before deploying agents that report it.
    */
   rebootDirectionSupported?: boolean;
   /**
