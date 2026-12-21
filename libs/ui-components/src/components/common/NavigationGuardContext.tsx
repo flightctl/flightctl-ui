@@ -1,10 +1,13 @@
 import * as React from 'react';
 
+import { type NavigationLockMessage } from './NavigationGuardController';
+
 type NavigationGuardContextValue = {
   isLocked: boolean;
   isBlocked: boolean;
+  message?: NavigationLockMessage;
   tryNavigate: (run: () => void) => void;
-  register: () => VoidFunction;
+  register: (message?: NavigationLockMessage) => VoidFunction;
   proceed: VoidFunction;
   reset: () => void;
 };
@@ -24,14 +27,18 @@ export const NavigationGuardContext = React.createContext<NavigationGuardContext
 
 export const useNavigationGuard = () => React.useContext(NavigationGuardContext);
 
-/** Register a leave lock while `lock` is true (e.g. dirty Formik form). */
-export const useRegisterNavigationLock = (lock: boolean) => {
+/**
+ * Register a leave lock while `lock` is true (e.g. dirty Formik form).
+ * `message` replaces the default unsaved-changes wording. Keep it stable (e.g. useMemo): a new object
+ * registers the lock again.
+ */
+export const useRegisterNavigationLock = (lock: boolean, message?: NavigationLockMessage) => {
   const { register } = useNavigationGuard();
 
   React.useEffect(() => {
     if (!lock) {
       return undefined;
     }
-    return register();
-  }, [lock, register]);
+    return register(message);
+  }, [lock, register, message]);
 };

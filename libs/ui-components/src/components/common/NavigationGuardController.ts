@@ -3,26 +3,44 @@
  * are unavailable (e.g. OpenShift Console BrowserRouter) or retired for a
  * single shared leave-confirmation path.
  */
+/** Wording of the leave confirmation, for a page that needs more than the default unsaved-changes message. */
+export type NavigationLockMessage = {
+  title: string;
+  body: string;
+  proceedLabel: string;
+};
+
 export class NavigationGuardController {
-  private lockCount = 0;
+  private locks: { message?: NavigationLockMessage }[] = [];
   private pending: (() => void) | null = null;
   private readonly listeners = new Set<() => void>();
 
   get isLocked(): boolean {
-    return this.lockCount > 0;
+    return this.locks.length > 0;
+  }
+
+  /** The message of the most recent lock that has one. The default message is used otherwise. */
+  get message(): NavigationLockMessage | undefined {
+    for (let i = this.locks.length - 1; i >= 0; i -= 1) {
+      if (this.locks[i].message) {
+        return this.locks[i].message;
+      }
+    }
+    return undefined;
   }
 
   get isBlocked(): boolean {
     return this.pending !== null;
   }
 
-  /** Increment the lock while a dirty form is mounted. Returns unregister. */
-  register(): () => void {
-    this.lockCount += 1;
+  /** Add a lock while a dirty form is mounted, optionally with its own message. Returns unregister. */
+  register(message?: NavigationLockMessage): () => void {
+    const lock = { message };
+    this.locks.push(lock);
     this.notify();
     return () => {
-      this.lockCount = Math.max(0, this.lockCount - 1);
-      if (this.lockCount === 0) {
+      this.locks = this.locks.filter((current) => current !== lock);
+      if (this.locks.length === 0) {
         this.pending = null;
       }
       this.notify();
