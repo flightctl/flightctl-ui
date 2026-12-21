@@ -11,7 +11,8 @@ type AppLink =
   | 'provisionDevice'
   | 'catalog'
   | 'deltaGenerationBasics'
-  | 'deltaTargetRepo';
+  | 'deltaTargetRepo'
+  | 'recreateEnrollmentConfig';
 
 const baseUpstreamDocs = 'https://github.com/flightctl/flightctl/blob/main/docs';
 const upstreamLinks: Record<AppLink, string> = {
@@ -23,6 +24,7 @@ const upstreamLinks: Record<AppLink, string> = {
   catalog: `${baseUpstreamDocs}/user/using/managing-catalogs.md`,
   deltaGenerationBasics: `${baseUpstreamDocs}/user/using/managing-devices.md#using-control-plane-generated-os-deltas`,
   deltaTargetRepo: `${baseUpstreamDocs}/user/using/managing-repositories.md#optional-fields`,
+  recreateEnrollmentConfig: `${baseUpstreamDocs}/user/building/building-images.md#recreating-an-enrollment-configuration`,
 };
 
 const RHEM_VERSION = '1.4';
@@ -36,6 +38,8 @@ const downstreamLinks: Record<AppLink, string> = {
   catalog: `${baseDownstreamDocs}/deploy-con_software_catalog`,
   deltaGenerationBasics: `${baseDownstreamDocs}/configure-delta_updates_for_os_images_and_applications`,
   deltaTargetRepo: `${baseDownstreamDocs}/configure-configuring_an_oci_repository`,
+  // TODO: check with Mark which downstream page documents recreating config.yaml
+  recreateEnrollmentConfig: '',
 };
 
 export const useAppLinks = (link: AppLink) => {

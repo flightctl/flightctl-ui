@@ -92,6 +92,13 @@ describe('getCertificateDevicesCountEndpoint', () => {
     expect(params.get('limit')).toBe('1');
   });
 
+  it('can count only the devices whose flag is active', () => {
+    const params = new URLSearchParams(getCertificateDevicesCountEndpoint('north-factory', true).split('?')[1]);
+    expect(params.get('fieldSelector')).toBe(
+      'enrollmentCertificateName=north-factory,status.enrollmentCredential.revoked=true',
+    );
+  });
+
   it('does not build a selector from an invalid name', () => {
     expect(getCertificateDevicesCountEndpoint('x,status.summary.status=Online')).toBe('');
     expect(getCertificateDevicesCountEndpoint('')).toBe('');

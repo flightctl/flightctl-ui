@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Trans } from 'react-i18next';
 import {
   Alert,
   Button,
@@ -80,7 +81,13 @@ const RevokeCertificateModal = ({ certificateName, onClose }: RevokeCertificateM
                     />
                   </FormGroup>
                   <FormGroup
-                    label={t('Type {{name}} to confirm', { name: certificateName })}
+                    label={
+                      <span className="pf-v6-u-font-weight-normal">
+                        <Trans t={t} values={{ name: certificateName }}>
+                          Type <strong>{'{{name}}'}</strong> to confirm
+                        </Trans>
+                      </span>
+                    }
                     fieldId="textfield-confirmationName"
                     isRequired
                   >

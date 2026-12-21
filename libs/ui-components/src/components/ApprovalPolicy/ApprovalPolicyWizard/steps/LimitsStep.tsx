@@ -55,14 +55,14 @@ const LimitsStep = ({ enrollmentCount }: LimitsStepProps) => {
 
   return (
     <FlightCtlForm>
-      <FormGroup label={t('Lifetime automatic approvals')}>
+      <FormGroup label={t('Automatic approval limit')}>
         <NumberField
           name="approvalLimit"
           min={0}
-          inputAriaLabel={t('Lifetime automatic approvals')}
+          inputAriaLabel={t('Automatic approval limit')}
           unit={t('approvals')}
           helperText={t(
-            'Leave blank for unlimited. Enter 0 to block automatic approval. This limit belongs to the policy, not the certificate.',
+            'Leave blank for unlimited. Enter 0 to block automatic approval. This limit applies to the policy, not the certificate.',
           )}
         />
         {limit === 0 && (
@@ -90,7 +90,9 @@ const LimitsStep = ({ enrollmentCount }: LimitsStepProps) => {
           inputAriaLabel={t('Auto-approval window (days)')}
           unit={t('days')}
           validate={validateWindow}
-          helperText={t('Measured from certificate issuance. Leave blank to use the certificate validity period.')}
+          helperText={t(
+            'The number of days after the certificate is issued during which this policy can automatically approve requests. Leave blank to use the certificate validity period.',
+          )}
         />
       </FormGroup>
       <FormGroup label={t('Selected certificate')}>

@@ -141,13 +141,17 @@ export const getApprovalStatus = (enrollmentRequest: EnrollmentRequest): Enrollm
 
   switch (approvedCondition?.status) {
     case 'True':
+      // Approved manually or by an approval policy
       return EnrollmentRequestStatus.Approved;
     case 'False':
+      // Rejected manually: the server sets Approved=False together with Denied=True
       return EnrollmentRequestStatus.Denied;
   }
   if (getDeniedCondition(enrollmentRequest)) {
+    // Rejected without a decision: revoking the enrollment certificate sets only Denied=True on pending requests
     return EnrollmentRequestStatus.Denied;
   }
+  // No decision yet
   return EnrollmentRequestStatus.Pending;
 };
 

@@ -3,12 +3,14 @@ import { Alert, Button, Content, ModalBody, ModalFooter, ModalHeader, Stack, Sta
 
 import { type EnrollmentConfig } from '@flightctl/types';
 
+import { useAppLinks } from '../../hooks/useAppLinks';
 import { useFetch } from '../../hooks/useFetch';
 import { useTranslation } from '../../hooks/useTranslation';
 import { downloadTextAsFile } from '../../utils/deviceLogDownload';
 import { buildAgentConfigTemplate } from '../../utils/enrollmentConfigTemplate';
 import { getErrorMessage } from '../../utils/error';
 import FlightCtlModal from '../common/FlightCtlModal';
+import LearnMoreLink from '../common/LearnMoreLink';
 
 type CertificateConfigModalProps = {
   certificateName: string;
@@ -18,6 +20,7 @@ type CertificateConfigModalProps = {
 const CertificateConfigModal = ({ certificateName, onClose }: CertificateConfigModalProps) => {
   const { t } = useTranslation();
   const { get } = useFetch();
+  const cliDocsLink = useAppLinks('recreateEnrollmentConfig');
   const [isDownloading, setIsDownloading] = React.useState(false);
   const [error, setError] = React.useState<string>();
   // A response that arrives after the modal closed must not download a file or close another modal
@@ -72,6 +75,12 @@ const CertificateConfigModal = ({ certificateName, onClose }: CertificateConfigM
             <Content>
               {t(
                 'If you still have the key, you can also reconstruct the configuration locally using the CLI. If the private key is lost, create a new key and certificate.',
+              )}
+              {cliDocsLink && (
+                <>
+                  {' '}
+                  <LearnMoreLink link={cliDocsLink} text={t('View documentation')} />
+                </>
               )}
             </Content>
           </StackItem>

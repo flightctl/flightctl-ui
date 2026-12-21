@@ -4,7 +4,6 @@ import { type EnrollmentRequest, type EnrollmentRequestApproval } from '@flightc
 
 import { useFetch } from '../../../hooks/useFetch';
 import { useTranslation } from '../../../hooks/useTranslation';
-import { getRejectionDecision } from '../../../utils/enrollmentDecision';
 import { getRejectRequestErrorMessage } from '../../../utils/error';
 import FlightCtlModal from '../../common/FlightCtlModal';
 
@@ -25,7 +24,9 @@ const RejectRequestModal = ({ enrollmentRequest, onClose }: RejectRequestModalPr
     try {
       await put<EnrollmentRequestApproval>(
         `enrollmentrequests/${enrollmentRequest.metadata.name}/approval`,
-        getRejectionDecision(enrollmentRequest),
+        // No reason is sent, so the server records its default ("Manually rejected").
+        // The resource version makes the decision fail if the request changed meanwhile.
+        { approved: false, resourceVersion: enrollmentRequest.metadata.resourceVersion },
       );
       onClose(true);
     } catch (e) {

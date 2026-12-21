@@ -45,6 +45,8 @@ export const getConfirmDeleteLabel = (t: TFunction, resourceType: DeleteModalRes
       return t('Delete onboarding request?');
     case ResourceKind.ENROLLMENT_APPROVAL_POLICY:
       return t('Delete approval policy?');
+    case ResourceKind.CERTIFICATE_SIGNING_REQUEST:
+      return t('Delete certificate?');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync?');
     default:
@@ -66,6 +68,8 @@ export const getDeleteLabel = (t: TFunction, resourceType: DeleteModalResourceTy
       return t('Delete onboarding request');
     case ResourceKind.ENROLLMENT_APPROVAL_POLICY:
       return t('Delete approval policy');
+    case ResourceKind.CERTIFICATE_SIGNING_REQUEST:
+      return t('Delete certificate');
     case ResourceKind.RESOURCE_SYNC:
       return t('Delete resource sync');
     default:
@@ -85,6 +89,8 @@ export const getCannotDeleteLabel = (t: TFunction, resourceType: DeleteModalReso
       return t('This device cannot be deleted');
     case ResourceKind.ENROLLMENT_REQUEST:
       return t('This onboarding request cannot be deleted');
+    case ResourceKind.CERTIFICATE_SIGNING_REQUEST:
+      return t('This certificate cannot be deleted');
     case ResourceKind.RESOURCE_SYNC:
       return t('This resource sync cannot be deleted');
     default:

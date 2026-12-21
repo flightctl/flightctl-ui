@@ -153,17 +153,17 @@ const ApprovalPolicyWizard = () => {
                   setCurrentStep(step);
                 }}
               >
-                <WizardStep name={t('General info')} id={generalStepId}>
+                <WizardStep name={t('General information')} id={generalStepId}>
                   {(!currentStep || currentStep?.id === generalStepId) && (
                     <GeneralStep isEdit={isEdit} currentCertificateName={policy?.spec.certificateName} />
                   )}
                 </WizardStep>
                 <WizardStep
-                  name={t('Matching and labels')}
+                  name={t('Approval rules and labels')}
                   id={matchingStepId}
                   isDisabled={isWizardStepDisabled(matchingStepId, orderedIds, validStepIds)}
                 >
-                  {currentStep?.id === matchingStepId && <MatchingStep />}
+                  {currentStep?.id === matchingStepId && <MatchingStep isEdit={isEdit} />}
                 </WizardStep>
                 <WizardStep
                   name={t('Limits and window')}

@@ -29,7 +29,7 @@ const ApprovalPolicyWizardFooter = ({ isEdit }: { isEdit: boolean }) => {
       firstStepId={generalStepId}
       submitStepId={reviewStepId}
       validateStep={validateStep}
-      saveButtonText={isEdit ? t('Save') : t('Create policy')}
+      saveButtonText={isEdit ? t('Save policy') : t('Create policy')}
     />
   );
 };
