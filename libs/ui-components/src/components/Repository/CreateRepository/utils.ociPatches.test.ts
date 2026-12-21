@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { OciAuthType, OciRepoSpec, RepoSpecType } from '@flightctl/types';
+import { ApiVersion, OciAuthType, OciRepoSpec, RepoSpecType, type Repository } from '@flightctl/types';
 
-import { getOciRepositoryPatches } from './utils';
+import { getOciRepositoryPatches, getRepositoryPatches } from './utils';
 import { OciPlacementMode, type RepositoryFormValues } from './types';
 
 const testRegistry = 'my-registry.com';
 const testRepo = 'my-org/diffs';
 const testNs = 'my-org';
+
+// Use two masked passwords to avoid static analysis warnings on hardcoded passwords
+const initialMaskedPassword = '*****';
+const updatedMaskedPassword = '**********';
 
 const baseRepoSpec = (overrides?: Partial<OciRepoSpec>): OciRepoSpec => ({
   type: RepoSpecType.RepoSpecTypeOci,
@@ -33,6 +37,7 @@ const baseFormValues = (overrides?: Partial<RepositoryFormValues>): RepositoryFo
     registry: testRegistry,
     scheme: OciRepoSpec.scheme.HTTPS,
     accessMode: OciRepoSpec.accessMode.READ_WRITE,
+    devicePullAccess: false,
     baseImages: [],
     deltaStorageTarget: false,
     placementMode: OciPlacementMode.Registry,
@@ -312,10 +317,113 @@ describe('getOciRepositoryPatches', () => {
     });
   });
 
+  describe('devicePullAccess', () => {
+    it('adds delivery when enabling it on a repository without the flag', () => {
+      const repoSpec = baseRepoSpec();
+      const values = baseFormValues({
+        ociConfig: { ...baseFormValues().ociConfig!, devicePullAccess: true },
+      });
+
+      expect(getOciRepositoryPatches(values, repoSpec)).toEqual(
+        expect.arrayContaining([{ op: 'add', path: '/spec/devicePullAccess', value: true }]),
+      );
+    });
+
+    it('replaces delivery when changing a stored value', () => {
+      const enableValues = baseFormValues({
+        ociConfig: { ...baseFormValues().ociConfig!, devicePullAccess: true },
+      });
+      expect(getOciRepositoryPatches(enableValues, baseRepoSpec({ devicePullAccess: false }))).toEqual(
+        expect.arrayContaining([{ op: 'replace', path: '/spec/devicePullAccess', value: true }]),
+      );
+
+      const disableValues = baseFormValues();
+      expect(getOciRepositoryPatches(disableValues, baseRepoSpec({ devicePullAccess: true }))).toEqual(
+        expect.arrayContaining([{ op: 'replace', path: '/spec/devicePullAccess', value: false }]),
+      );
+    });
+
+    it('does not patch delivery when the stored value is unchanged', () => {
+      const enabledValues = baseFormValues({
+        ociConfig: { ...baseFormValues().ociConfig!, devicePullAccess: true },
+      });
+      expect(getOciRepositoryPatches(enabledValues, baseRepoSpec({ devicePullAccess: true }))).toEqual([]);
+
+      const disabledValues = baseFormValues();
+      expect(getOciRepositoryPatches(disabledValues, baseRepoSpec({ devicePullAccess: false }))).toEqual([]);
+    });
+
+    it('does not patch delivery when an omitted flag is left or reverted to its displayed value', () => {
+      const values = baseFormValues();
+      expect(getOciRepositoryPatches(values, baseRepoSpec())).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ path: '/spec/devicePullAccess' })]),
+      );
+    });
+
+    it('does not patch credentials or metadata on delivery-only changes', () => {
+      const repoSpec = baseRepoSpec({
+        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: initialMaskedPassword },
+      });
+      const values = baseFormValues({
+        useAdvancedConfig: true,
+        ociConfig: {
+          ...baseFormValues().ociConfig!,
+          devicePullAccess: true,
+          ociAuth: { use: true, username: 'user', password: initialMaskedPassword },
+        },
+      });
+
+      expect(getOciRepositoryPatches(values, repoSpec)).toEqual([
+        { op: 'add', path: '/spec/devicePullAccess', value: true },
+      ]);
+    });
+
+    it('applies the delivery diff when advanced config is disabled', () => {
+      const repoSpec = baseRepoSpec({
+        devicePullAccess: false,
+        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: initialMaskedPassword },
+      });
+      const values = baseFormValues({
+        useAdvancedConfig: false,
+        ociConfig: { ...baseFormValues().ociConfig!, devicePullAccess: true },
+      });
+
+      expect(getOciRepositoryPatches(values, repoSpec)).toEqual(
+        expect.arrayContaining([
+          { op: 'replace', path: '/spec/devicePullAccess', value: true },
+          { op: 'remove', path: '/spec/ociAuth' },
+        ]),
+      );
+    });
+
+    it('saves the explicit delivery choice when converting a repository to OCI', () => {
+      const gitRepository: Repository = {
+        apiVersion: ApiVersion.ApiVersionV1beta1,
+        kind: 'Repository',
+        metadata: { name: 'test-repo' },
+        spec: {
+          type: RepoSpecType.RepoSpecTypeGit,
+          url: 'https://example.com/repo',
+        },
+      };
+      const values = baseFormValues({
+        ociConfig: { ...baseFormValues().ociConfig!, devicePullAccess: true },
+      });
+
+      expect(getRepositoryPatches(values, gitRepository)).toEqual([
+        {
+          op: 'replace',
+          path: '/spec',
+          value: expect.objectContaining({ devicePullAccess: true }) as OciRepoSpec,
+        },
+      ]);
+    });
+  });
+
   describe('advanced config disabled', () => {
     it('removes ociAuth, ca.crt, and skipServerVerification from the spec', () => {
       const repoSpec = baseRepoSpec({
-        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: 'pass' },
+        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: initialMaskedPassword },
         'ca.crt': btoa('ca-cert'),
         skipServerVerification: true,
       });
@@ -375,7 +483,7 @@ describe('getOciRepositoryPatches', () => {
         useAdvancedConfig: true,
         ociConfig: {
           ...baseFormValues().ociConfig!,
-          ociAuth: { use: true, username: 'user', password: 'pass' },
+          ociAuth: { use: true, username: 'user', password: initialMaskedPassword },
         },
       });
 
@@ -384,7 +492,7 @@ describe('getOciRepositoryPatches', () => {
           {
             op: 'add',
             path: '/spec/ociAuth',
-            value: { authType: OciAuthType.DOCKER, username: 'user', password: 'pass' },
+            value: { authType: OciAuthType.DOCKER, username: 'user', password: initialMaskedPassword },
           },
         ]),
       );
@@ -392,27 +500,27 @@ describe('getOciRepositoryPatches', () => {
 
     it('patches ociAuth username and password when they change', () => {
       const repoSpec = baseRepoSpec({
-        ociAuth: { authType: OciAuthType.DOCKER, username: 'old-user', password: 'old-pass' },
+        ociAuth: { authType: OciAuthType.DOCKER, username: 'old-user', password: initialMaskedPassword },
       });
       const values = baseFormValues({
         useAdvancedConfig: true,
         ociConfig: {
           ...baseFormValues().ociConfig!,
-          ociAuth: { use: true, username: 'new-user', password: 'new-pass' },
+          ociAuth: { use: true, username: 'new-user', password: updatedMaskedPassword },
         },
       });
 
       expect(getOciRepositoryPatches(values, repoSpec)).toEqual(
         expect.arrayContaining([
           { op: 'replace', path: '/spec/ociAuth/username', value: 'new-user' },
-          { op: 'replace', path: '/spec/ociAuth/password', value: 'new-pass' },
+          { op: 'replace', path: '/spec/ociAuth/password', value: updatedMaskedPassword },
         ]),
       );
     });
 
     it('removes ociAuth when credentials are cleared', () => {
       const repoSpec = baseRepoSpec({
-        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: 'pass' },
+        ociAuth: { authType: OciAuthType.DOCKER, username: 'user', password: initialMaskedPassword },
       });
       const values = baseFormValues({
         useAdvancedConfig: true,

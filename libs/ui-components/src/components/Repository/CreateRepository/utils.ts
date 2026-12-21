@@ -78,16 +78,24 @@ export const isDeltaStorageTargetRepo = (repoSpec: RepositorySpec): boolean =>
 export const isDuplicateDeltaTargetError = (errorMessage: string): boolean =>
   errorMessage.includes('409') && errorMessage.includes('deltaStorageTarget');
 
-const defaultOciConfig = (writeAccessOnly?: boolean): NonNullable<RepositoryFormValues['ociConfig']> => ({
-  registry: '',
-  scheme: OciRepoSpec.scheme.HTTPS,
-  accessMode: writeAccessOnly ? OciRepoSpec.accessMode.READ_WRITE : OciRepoSpec.accessMode.READ,
-  baseImages: [],
-  deltaStorageTarget: false,
-  placementMode: OciPlacementMode.Registry,
-  repository: '',
-  namespace: '',
-});
+// Delivery is enabled by default only for read-only repositories; write access requires an explicit opt-in.
+export const getDefaultDevicePullAccess = (accessMode: OciRepoSpec.accessMode): boolean =>
+  accessMode !== OciRepoSpec.accessMode.READ_WRITE;
+
+export const defaultOciConfig = (writeAccessOnly?: boolean): NonNullable<RepositoryFormValues['ociConfig']> => {
+  const accessMode = writeAccessOnly ? OciRepoSpec.accessMode.READ_WRITE : OciRepoSpec.accessMode.READ;
+  return {
+    registry: '',
+    scheme: OciRepoSpec.scheme.HTTPS,
+    accessMode,
+    devicePullAccess: getDefaultDevicePullAccess(accessMode),
+    baseImages: [],
+    deltaStorageTarget: false,
+    placementMode: OciPlacementMode.Registry,
+    repository: '',
+    namespace: '',
+  };
+};
 
 const applyOciPlacementFieldsToSpec = (
   ociRepoSpec: OciRepoSpec,
@@ -321,6 +329,16 @@ export const getOciRepositoryPatches = (values: RepositoryFormValues, repoSpec: 
     originalValue: repoSpec.accessMode,
     path: '/spec/accessMode',
   });
+
+  // Compare against the normalized value so an omitted flag is left untouched unless effectively changed.
+  if (formOciConfig.devicePullAccess !== (repoSpec.devicePullAccess ?? false)) {
+    appendJSONPatch({
+      patches,
+      newValue: formOciConfig.devicePullAccess,
+      originalValue: repoSpec.devicePullAccess,
+      path: '/spec/devicePullAccess',
+    });
+  }
 
   const targetRepository =
     formOciConfig.placementMode === OciPlacementMode.Repository ? formOciConfig.repository : undefined;
@@ -698,6 +716,7 @@ export const getInitValues = ({
       registry: repository.spec.registry,
       scheme: repository.spec.scheme || OciRepoSpec.scheme.HTTPS,
       accessMode: repository.spec.accessMode || OciRepoSpec.accessMode.READ,
+      devicePullAccess: repository.spec.devicePullAccess ?? false,
       ociAuth: repository.spec.ociAuth
         ? {
             use: true,
@@ -1055,6 +1074,7 @@ export const getRepository = (values: Omit<RepositoryFormValues, 'useResourceSyn
       type: RepoSpecType.RepoSpecTypeOci,
       scheme: values.ociConfig.scheme || OciRepoSpec.scheme.HTTPS,
       accessMode: values.ociConfig.accessMode || OciRepoSpec.accessMode.READ,
+      devicePullAccess: values.ociConfig.devicePullAccess,
     };
 
     if (values.ociConfig.baseImages?.length && !values.ociConfig.deltaStorageTarget) {
