@@ -35,7 +35,9 @@ import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import { useRepositories } from './useRepositories';
 import TablePagination from '../Table/TablePagination';
+import RepositorySeedBadge from './RepositorySeedBadge';
 import { getRepoTypeLabel, getRepoUrlOrRegistry, isDeltaStorageTargetRepo } from './CreateRepository/utils';
+import { isInstallationSeeded } from './utils';
 
 const CreateRepositoryButton = ({ buttonText }: { buttonText?: string }) => {
   const { t } = useTranslation();
@@ -144,6 +146,11 @@ const RepositoryTableRow = ({
               {t('Delta storage')}
             </Label>
           </Tooltip>
+        )}
+        {isInstallationSeeded(repository.metadata) && (
+          <span className="pf-v6-u-ml-sm">
+            <RepositorySeedBadge withTooltip />
+          </span>
         )}
       </Td>
       <Td dataLabel={t('Type')}>{getRepoTypeLabel(t, repository.spec.type)}</Td>
