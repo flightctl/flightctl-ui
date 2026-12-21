@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Trans } from 'react-i18next';
-import { Button, DropdownItem, Flex, FlexItem, Tab } from '@patternfly/react-core';
+import { Alert, AlertActionLink, Button, DropdownItem, Flex, FlexItem, PageSection, Tab } from '@patternfly/react-core';
 
 import {
   type Device,
@@ -42,6 +42,8 @@ import { SystemRestoreBanners } from '../../SystemRestore/SystemRestoreBanners';
 import DeviceDetailsCatalog from './DeviceDetailsCatalog';
 import ActionsDropdownList from '../../common/ActionsDropdownList';
 import { CatalogItemsProvider } from '../../Catalog/CatalogItemsContext';
+import { CredentialFlagState, getCredentialFlagState } from '../../../utils/status/devices';
+import OnboardingReviewModal from './OnboardingReviewModal';
 
 const deviceDetailsPermissions = [
   { kind: RESOURCE.DEVICE_CONSOLE, verb: VERB.GET },
@@ -94,7 +96,7 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
     buttonLabel: isEnrolled ? undefined : t('Delete forever'),
   });
 
-  const { decommissionAction, decommissionModal } = useDecommissionAction({
+  const { decommissionAction, decommissionModal, openDecommissionModal } = useDecommissionAction({
     onDecommission: async (target: DeviceDecommissionTargetType) => {
       await put<DeviceDecommission>(`devices/${deviceId}/decommission`, {
         target,
@@ -133,7 +135,17 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
       deviceSummaryStatus === DeviceSummaryStatusType.DeviceSummaryStatusAwaitingReconnect ? 1 : 0,
   };
 
-  const hasEnrolledActions = hasEditPermissions || canResume || canDecommission;
+  // Devices approved with a certificate that was revoked afterwards are flagged until someone reviews them
+  const [isReviewOpen, setIsReviewOpen] = React.useState(false);
+  const credentialFlag = device ? getCredentialFlagState(device) : undefined;
+  const needsOnboardingReview = isEnrolled && credentialFlag === CredentialFlagState.Active;
+  const [canClearFlag] = checkPermissions([
+    { kind: RESOURCE.DEVICE_ENROLLMENT_CREDENTIAL_OVERRIDE, verb: VERB.UPDATE },
+  ]);
+  const canResolveReview = canClearFlag || canDecommission;
+  const reviewActionText = needsOnboardingReview && canResolveReview ? t('Review device') : t('View details');
+
+  const hasEnrolledActions = hasEditPermissions || canResume || canDecommission || !!credentialFlag;
 
   return (
     <DetailsPage
@@ -166,15 +178,42 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
         </Flex>
       }
       banner={
-        device && (
-          <SystemRestoreBanners
-            mode="device"
-            resumeAction={resumeDevice}
-            summaryStatus={deviceSummary}
-            onResumeComplete={refetch}
-            className="pf-v6-u-pt-0 pf-v6-u-px-lg"
-          />
-        )
+        <>
+          {device && (
+            <SystemRestoreBanners
+              mode="device"
+              resumeAction={resumeDevice}
+              summaryStatus={deviceSummary}
+              onResumeComplete={refetch}
+              className="pf-v6-u-pt-0 pf-v6-u-px-lg"
+            />
+          )}
+          {needsOnboardingReview && (
+            <PageSection hasBodyWrapper={false} className="pf-v6-u-px-lg pf-v6-u-pb-md">
+              <Alert
+                isInline
+                variant="warning"
+                title={t('Revoked onboarding certificate')}
+                actionLinks={
+                  <AlertActionLink onClick={() => setIsReviewOpen(true)} data-testid="device-onboarding-review-open">
+                    {reviewActionText}
+                  </AlertActionLink>
+                }
+                data-testid="device-revoked-certificate-alert"
+              >
+                {t(
+                  'This device was automatically approved using a certificate that has since been revoked. It remains in Your devices.',
+                )}
+                {canResolveReview && ' '}
+                {canClearFlag && canDecommission
+                  ? t(
+                      'Review its identity and approval history to decide whether to clear the flag or decommission the device.',
+                    )
+                  : canResolveReview && t('Review its identity and approval history before taking action.')}
+              </Alert>
+            </PageSection>
+          )}
+        </>
       }
       resourceLink={ROUTE.DEVICES}
       resourceType="Devices"
@@ -195,6 +234,16 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
         isEnrolled && hasEnrolledActions ? (
           <DetailsPageActions>
             <ActionsDropdownList>
+              {!!credentialFlag && (
+                <ActionsDropdownList.Item>
+                  <DropdownItem
+                    data-testid="device-details-menu-onboarding-review"
+                    onClick={() => setIsReviewOpen(true)}
+                  >
+                    {reviewActionText}
+                  </DropdownItem>
+                </ActionsDropdownList.Item>
+              )}
               {hasEditPermissions && (
                 <ActionsDropdownList.Item>
                   <DropdownItem
@@ -258,6 +307,22 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
       )}
 
       {deleteModal || decommissionModal || resumeModal}
+      {isReviewOpen && device && (
+        <OnboardingReviewModal
+          device={device}
+          canDecommission={canDecommission}
+          onDecommission={() => {
+            setIsReviewOpen(false);
+            openDecommissionModal();
+          }}
+          onClose={(hasCleared) => {
+            setIsReviewOpen(false);
+            if (hasCleared) {
+              refetch();
+            }
+          }}
+        />
+      )}
     </DetailsPage>
   );
 };

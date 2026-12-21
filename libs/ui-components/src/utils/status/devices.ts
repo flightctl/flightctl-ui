@@ -34,6 +34,9 @@ export enum FilterSearchParams {
   Label = 'label',
   NameOrAlias = 'nameOrAlias',
   CveId = 'cveId',
+  // Enrollment credential provenance
+  EnrollmentCertificate = 'credential',
+  CredentialFlag = 'credFlag',
   // Device features
   OsMode = 'osMode',
   GpuPresent = 'gpuPresent',
@@ -196,8 +199,17 @@ export const deviceFeatureFiltersToSearchParams = (filters: DeviceFeatureFilter[
     allDeviceFeatures.map((feature) => [feature.fieldId, getFeatureFilterValues(filters, feature.fieldId)]),
   );
 
-// Filters that require the user to enter some free-text
-export const DEVICE_TEXT_FILTER_KEYS = [FilterSearchParams.NameOrAlias, FilterSearchParams.CveId];
+// Filters kept in the URL as a single string value
+export const DEVICE_TEXT_FILTER_KEYS = [
+  FilterSearchParams.NameOrAlias,
+  FilterSearchParams.CveId,
+  FilterSearchParams.EnrollmentCertificate,
+  FilterSearchParams.CredentialFlag,
+];
+
+// Filters that require the user to enter some free-text. The certificate filter is set from the certificate
+// pages, and the revoked certificate flag is an option of the status filter.
+export const DEVICE_SEARCH_FILTER_KEYS = [FilterSearchParams.NameOrAlias, FilterSearchParams.CveId];
 
 export type DeviceTextFilterKey = (typeof DEVICE_TEXT_FILTER_KEYS)[number];
 export type DeviceFilterTypes = DeviceTextFilterKey | FilterSearchParams.Label;
@@ -313,6 +325,10 @@ export const getDeviceFilterLabel = (t: TFunction, key: DeviceFilterTypes) => {
       return t('Name and alias');
     case FilterSearchParams.CveId:
       return t('CVE ID');
+    case FilterSearchParams.EnrollmentCertificate:
+      return t('Certificate');
+    case FilterSearchParams.CredentialFlag:
+      return t('Onboarding');
     case FilterSearchParams.Label:
       return t('Labels and fleets');
     default:
@@ -374,3 +390,70 @@ export const getDeviceLifecycleStatusItems = (t: TFunction): StatusItem<DeviceLi
 ];
 
 export const deviceStatusOrder = getDeviceStatusItems((s: string) => s).map((item) => item.id);
+
+/**
+ * State of the revoked enrollment credential flag of a device.
+ * - active: the credential that admitted the device was revoked and nobody has reviewed the flag yet
+ * - dismissed: an administrator reviewed and dismissed the flag. The record is kept for audit,
+ *   and `status.enrollmentCredential.revoked` stays true.
+ */
+export enum CredentialFlagState {
+  Active = 'active',
+  Dismissed = 'dismissed',
+}
+
+export const getCredentialFlagState = (device: Device): CredentialFlagState | undefined => {
+  const credential = device.status?.enrollmentCredential;
+  if (!credential?.revoked) {
+    return undefined;
+  }
+  return credential.override ? CredentialFlagState.Dismissed : CredentialFlagState.Active;
+};
+
+/** Enrollment certificate names are DNS subdomains: reject anything that could alter the field selector. */
+export const isValidEnrollmentCertificateFilter = (value: string | undefined): value is string =>
+  !!value && /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/.test(value) && value.length <= 253;
+
+/** Field selectors for the enrollment credential filters. Invalid values are ignored. */
+export const getCredentialFieldSelectors = (certificateName?: string, flag?: string): string[] => {
+  const selectors: string[] = [];
+  if (isValidEnrollmentCertificateFilter(certificateName)) {
+    selectors.push(`enrollmentCertificateName=${certificateName}`);
+  }
+  // The server leaves out devices whose flag was dismissed
+  if (flag === CredentialFlagState.Active) {
+    selectors.push('status.enrollmentCredential.revoked=true');
+  }
+  return selectors;
+};
+
+/** Whether a text filter read from the URL is one the device query can apply. */
+export const isValidDeviceTextFilterValue = (key: DeviceTextFilterKey, value: string): boolean => {
+  switch (key) {
+    case FilterSearchParams.CveId:
+      return isValidCveIdFilterValue(value);
+    case FilterSearchParams.EnrollmentCertificate:
+      return isValidEnrollmentCertificateFilter(value);
+    case FilterSearchParams.CredentialFlag:
+      // Only flagged devices can be selected: devices whose flag was cleared have no filter
+      return value === CredentialFlagState.Active;
+    default:
+      return Boolean(value);
+  }
+};
+
+export const getDeviceFilterValueLabel = (t: TFunction, key: DeviceTextFilterKey, value: string): string => {
+  if (key === FilterSearchParams.CredentialFlag) {
+    return t('Flagged for revoked certificate');
+  }
+  return value;
+};
+
+/** A one-item page of the devices admitted with a certificate: the list metadata carries the total. */
+export const getCertificateDevicesCountEndpoint = (certificateName: string): string => {
+  if (!isValidEnrollmentCertificateFilter(certificateName)) {
+    return '';
+  }
+  const params = new URLSearchParams({ fieldSelector: `enrollmentCertificateName=${certificateName}`, limit: '1' });
+  return `devices?${params.toString()}`;
+};

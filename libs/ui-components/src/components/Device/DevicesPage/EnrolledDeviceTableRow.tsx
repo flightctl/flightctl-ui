@@ -14,6 +14,7 @@ import SystemUpdateStatus from '../../Status/SystemUpdateStatus';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { ROUTE, useNavigate } from '../../../hooks/useNavigate';
 import ResourceLink from '../../common/ResourceLink';
+import RevokedCertificateIndicator from '../RevokedCertificateIndicator';
 import OsModeIcon from '../../common/OsModeContent';
 import { buildAllDropdownActions } from '../../common/ActionsDropdownList';
 import { type ApiTableColumn } from '../../Table/Table';
@@ -123,6 +124,9 @@ const EnrolledDeviceTableRow = ({
                 routeLink={ROUTE.DEVICE_DETAILS}
                 data-testid={`device-name-link-${deviceName}`}
               />
+            </FlexItem>
+            <FlexItem>
+              <RevokedCertificateIndicator device={device} />
             </FlexItem>
           </Flex>
         </Td>

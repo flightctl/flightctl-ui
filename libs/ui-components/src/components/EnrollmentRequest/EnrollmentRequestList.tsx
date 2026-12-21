@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { type TFunction } from 'react-i18next';
 import { Tbody } from '@patternfly/react-table';
-import { EmptyStateBody, SelectList, SelectOption, ToolbarItem } from '@patternfly/react-core';
+import { EmptyStateBody, Label, LabelGroup, SelectList, SelectOption, ToolbarItem } from '@patternfly/react-core';
 import { SearchIcon } from '@patternfly/react-icons/dist/js/icons/search-icon';
 
 import { type EnrollmentRequest, ResourceKind } from '@flightctl/types';
@@ -26,7 +26,12 @@ import { useEnrollmentRequests } from './useEnrollmentRequests';
 import TablePagination from '../Table/TablePagination';
 import { EnrollmentRequestStatus, getApprovalStatus } from '../../utils/status/enrollmentRequest';
 import { isNotFoundError } from '../../utils/error';
-import { parseEnrollmentRequestStatuses, setEnrollmentRequestStatusesInParams } from './enrollmentRequestFilters';
+import {
+  parseEnrollmentRequestCertificate,
+  parseEnrollmentRequestStatuses,
+  setEnrollmentRequestCertificateInParams,
+  setEnrollmentRequestStatusesInParams,
+} from './enrollmentRequestFilters';
 import { type DeleteGuardResult } from '../modals/DeleteModal/DeleteModal';
 
 const EnrollmentRequestEmptyState = () => {
@@ -98,8 +103,18 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
     [searchParams, selectedStatuses, setSearchParams],
   );
 
+  const certificateFilter = React.useMemo(() => parseEnrollmentRequestCertificate(searchParams), [searchParams]);
+  const clearCertificateFilter = React.useCallback(
+    () => setSearchParams(setEnrollmentRequestCertificateInParams(searchParams, undefined), { replace: true }),
+    [searchParams, setSearchParams],
+  );
+
   const enrollmentColumns = React.useMemo(() => getEnrollmentRequestTableColumns(t), [t]);
-  const [enrollmentRequests, isLoading, error, refetch, pagination] = useEnrollmentRequests(search, selectedStatuses);
+  const [enrollmentRequests, isLoading, error, refetch, pagination] = useEnrollmentRequests(
+    search,
+    selectedStatuses,
+    certificateFilter,
+  );
   const itemCount = enrollmentRequests.length;
 
   const refetchWithDevices = () => {
@@ -116,7 +131,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
 
   // Clear bulk selection whenever the filter changes (including via URL navigation) so an
   // "all selected" state can't carry into a bulk action over a different result set.
-  const filterSignature = `${search}|${selectedStatuses.slice().sort().join(',')}`;
+  const filterSignature = `${search}|${selectedStatuses.slice().sort().join(',')}|${certificateFilter || ''}`;
   const prevFilterSignatureRef = React.useRef(filterSignature);
   React.useEffect(() => {
     if (prevFilterSignatureRef.current !== filterSignature) {
@@ -162,7 +177,7 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
     );
   };
 
-  const hasFilters = !!search || selectedStatuses.length > 0;
+  const hasFilters = !!search || selectedStatuses.length > 0 || !!certificateFilter;
   const isInitialUnfilteredLoad = !hasFilters && itemCount === 0 && isLoading;
 
   const isSelectableRow = (er: EnrollmentRequest) => getApprovalStatus(er) !== EnrollmentRequestStatus.Approved;
@@ -201,6 +216,24 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
           </ToolbarItem>
         )}
       </EnrollmentRequestTableToolbar>
+      {certificateFilter && (
+        <LabelGroup
+          categoryName={t('Certificate')}
+          isClosable
+          closeBtnAriaLabel={t('Clear the certificate filter')}
+          onClick={clearCertificateFilter}
+          className="pf-v6-u-mb-md"
+        >
+          <Label
+            variant="outline"
+            onClose={clearCertificateFilter}
+            closeBtnAriaLabel={t('Remove {{name}}', { name: certificateFilter })}
+            data-testid="enrollment-request-certificate-filter"
+          >
+            {certificateFilter}
+          </Label>
+        </LabelGroup>
+      )}
       <Table
         aria-label={t('Table for onboarding requests')}
         loading={isLoading}
@@ -208,7 +241,9 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
         emptyData={itemCount === 0}
         clearFilters={() => {
           setSearch('');
-          setSelectedStatuses([]);
+          // Both filters live in the URL: remove them in a single update so neither one is restored
+          const withoutStatuses = setEnrollmentRequestStatusesInParams(searchParams, []);
+          setSearchParams(setEnrollmentRequestCertificateInParams(withoutStatuses, undefined), { replace: true });
         }}
         hasFilters={hasFilters}
         isAllSelected={isAllSelected}
