@@ -655,6 +655,7 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs): Co
     isFetching,
     isStreaming,
     errorTypeOrMsg,
+    errorDetails: undefined,
     fetchSnapshot,
     startLiveStream,
     cancelSearch,

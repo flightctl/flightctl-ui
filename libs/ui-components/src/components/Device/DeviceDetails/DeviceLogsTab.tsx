@@ -62,6 +62,7 @@ const DeviceLogsTab = ({ deviceId, deviceLogsSupported }: DeviceLogsTabProps) =>
     isFetching,
     isStreaming,
     errorTypeOrMsg,
+    errorDetails,
     isTruncated,
     usesLogsApi,
     isLogRetrievalUnavailable,
@@ -218,7 +219,9 @@ const DeviceLogsTab = ({ deviceId, deviceLogsSupported }: DeviceLogsTabProps) =>
           </Bullseye>
         )}
         {showEmptyState && <DeviceLogsEmptyState />}
-        {showRetrievalError && <DeviceLogsRetrievalError errorTypeOrMsg={errorTypeOrMsg as DeviceLogErrorType} />}
+        {showRetrievalError && (
+          <DeviceLogsRetrievalError errorTypeOrMsg={errorTypeOrMsg as DeviceLogErrorType} errorDetails={errorDetails} />
+        )}
         {showLogViewer && (
           <StackItem className="fctl-device-logs-viewer">
             <LogViewer

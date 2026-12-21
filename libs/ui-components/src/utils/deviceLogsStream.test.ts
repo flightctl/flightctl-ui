@@ -239,7 +239,12 @@ describe('getDeviceLogStreamPresentation', () => {
         isFollow: false,
         hasContent: true,
       }),
-    ).toEqual({ logs: 'clear', errorTypeOrMsg: 'FILE_NOT_FOUND', isTruncated: false });
+    ).toEqual({
+      logs: 'clear',
+      errorTypeOrMsg: 'FILE_NOT_FOUND',
+      errorDetails: 'the log source does not exist on the device',
+      isTruncated: false,
+    });
   });
 
   it('When a follow fails after showing text, it should keep the text and offer a retry', () => {
@@ -252,7 +257,12 @@ describe('getDeviceLogStreamPresentation', () => {
   it('When a follow fails before showing anything, it should report the failure instead', () => {
     expect(
       getDeviceLogStreamPresentation(terminal(DeviceLogReason.DEVICE_TIMEOUT), { isFollow: true, hasContent: false }),
-    ).toEqual({ logs: 'clear', errorTypeOrMsg: 'TIMEOUT', isTruncated: false });
+    ).toEqual({
+      logs: 'clear',
+      errorTypeOrMsg: 'TIMEOUT',
+      errorDetails: 'the log source does not exist on the device',
+      isTruncated: false,
+    });
   });
 
   it.each([

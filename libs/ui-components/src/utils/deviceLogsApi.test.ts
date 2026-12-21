@@ -286,9 +286,16 @@ describe('isCapabilityUnsupported', () => {
 
 describe('getDeviceLogFailureErrorType', () => {
   it.each([
+    [DeviceLogReason.CAPABILITY_UNSUPPORTED, 'CAPABILITY_UNSUPPORTED'],
+    [DeviceLogReason.RETRIEVAL_FAILED, 'RETRIEVAL_FAILED'],
+    [DeviceLogReason.INVALID_PARAMETERS, 'INVALID_PARAMETERS'],
+    [DeviceLogReason.FORBIDDEN, 'FORBIDDEN'],
     [DeviceLogReason.SOURCE_NOT_FOUND, 'FILE_NOT_FOUND'],
+    [DeviceLogReason.SOURCE_NOT_PERMITTED, 'SOURCE_NOT_PERMITTED'],
     [DeviceLogReason.SOURCE_NOT_REGULAR_FILE, 'FILE_IS_DIRECTORY'],
+    [DeviceLogReason.SOURCE_NOT_READABLE, 'SOURCE_NOT_READABLE'],
     [DeviceLogReason.SOURCE_NOT_TEXT_ENCODED, 'NOT_A_TEXT_FILE'],
+    [DeviceLogReason.BOOT_UNAVAILABLE, 'BOOT_UNAVAILABLE'],
     [DeviceLogReason.RESPONSE_TOO_LARGE, 'FILE_TOO_LARGE'],
     [DeviceLogReason.DEVICE_TIMEOUT, 'TIMEOUT'],
     [DeviceLogReason.DEVICE_UNREACHABLE, 'CONNECTION_CLOSED'],
@@ -296,15 +303,7 @@ describe('getDeviceLogFailureErrorType', () => {
     expect(getDeviceLogFailureErrorType({ code: 404, reason, message: 'whatever' })).toBe(errorType);
   });
 
-  it.each([
-    DeviceLogReason.CAPABILITY_UNSUPPORTED,
-    'BootUnavailable',
-    'Forbidden',
-    'InvalidParameters',
-    'RetrievalFailed',
-    'SourceNotPermitted',
-    'SourceNotReadable',
-  ])('When the reason is %s, it should show what the service said', (reason) => {
+  it.each(['SomeFutureReason'])('When the reason is %s, it should show what the service said', (reason) => {
     // Reasons without a dedicated view are reported verbatim rather than reworded.
     expect(getDeviceLogFailureErrorType({ code: 422, reason, message: 'the service said this' })).toBe(
       'the service said this',

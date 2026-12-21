@@ -207,6 +207,7 @@ export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsAr
     isFetching: active.isFetching,
     isStreaming: active.isStreaming,
     errorTypeOrMsg: active.errorTypeOrMsg,
+    errorDetails: active.errorDetails,
     isTruncated: transport === DeviceLogsTransport.REST && restLogs.isTruncated,
     usesLogsApi: preferredTransport === DeviceLogsTransport.REST,
     isLogRetrievalUnavailable,

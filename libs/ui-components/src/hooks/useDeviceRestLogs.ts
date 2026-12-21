@@ -60,6 +60,8 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
   // Despite its typing, "errorTypeOrMsg" can be a DeviceLogErrorType or a generic error message,
   // matching the console transport: the untyped message is shown as error details.
   const [errorTypeOrMsg, setErrorTypeOrMsg] = React.useState<DeviceLogErrorType | undefined>();
+  // Raw service message shown as error details when "errorTypeOrMsg" has a friendly view.
+  const [errorDetails, setErrorDetails] = React.useState<string>();
   // True when the service stopped at its line cap, so the text on screen is the newest part only.
   const [isTruncated, setIsTruncated] = React.useState(false);
 
@@ -89,6 +91,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
     if (isMountedRef.current) {
       setLogs([]);
       setErrorTypeOrMsg(undefined);
+      setErrorDetails(undefined);
       setIsTruncated(false);
       setIsFetching(false);
       setIsStreaming(false);
@@ -102,6 +105,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
       setIsStreaming(false);
       setIsFetching(false);
       setErrorTypeOrMsg(undefined);
+      setErrorDetails(undefined);
     }
   }, [abortActiveRequest]);
 
@@ -115,6 +119,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
     setIsFetching(false);
     setIsStreaming(false);
     setErrorTypeOrMsg(getDeviceLogFailureErrorType(failure));
+    setErrorDetails(failure.message || undefined);
   }, []);
 
   const runRequest = React.useCallback(
@@ -131,6 +136,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
       if (isMountedRef.current) {
         setLogs([]);
         setErrorTypeOrMsg(undefined);
+        setErrorDetails(undefined);
         setIsTruncated(false);
         setIsStreaming(false);
         setIsFetching(true);
@@ -214,6 +220,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
           }
           setIsTruncated(presentation.isTruncated);
           setErrorTypeOrMsg(presentation.errorTypeOrMsg);
+          setErrorDetails(presentation.errorDetails);
         });
         return { status: 'ok' };
       }
@@ -230,11 +237,13 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
       if (presentation.errorTypeOrMsg !== undefined) {
         setLogs([]);
         setErrorTypeOrMsg(presentation.errorTypeOrMsg);
+        setErrorDetails(presentation.errorDetails);
         return { status: 'failed' };
       }
       setLogs(snapshotLines);
       setIsTruncated(presentation.isTruncated);
       setErrorTypeOrMsg(undefined);
+      setErrorDetails(undefined);
       return { status: 'ok' };
     },
     [abortActiveRequest, deviceId, showFailure, streamFetch],
@@ -247,6 +256,7 @@ export const useDeviceRestLogs = ({ deviceId }: UseDeviceRestLogsArgs) => {
     isStreaming,
     isTruncated,
     errorTypeOrMsg,
+    errorDetails,
     runRequest,
     showFailure,
     cancelSearch: clearSession,

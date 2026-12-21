@@ -147,6 +147,8 @@ export type DeviceLogStreamPresentation = {
   /** Whether the log text already on screen survives this outcome. */
   logs: 'clear' | 'keep';
   errorTypeOrMsg: DeviceLogErrorType | undefined;
+  /** Raw message from the service, shown as error details when the error has a friendly view. */
+  errorDetails?: string;
   /** Whether the service cut the output at its line cap. */
   isTruncated: boolean;
 };
@@ -168,14 +170,18 @@ export const getDeviceLogStreamPresentation = (
       return undefined;
     case 'completed':
       return { logs: 'keep', errorTypeOrMsg: undefined, isTruncated: outcome.truncated === true };
-    case 'terminal':
-      return isFollow && hasContent
-        ? { logs: 'keep', errorTypeOrMsg: 'CONNECTION_CLOSED', isTruncated: false }
-        : {
-            logs: 'clear',
-            errorTypeOrMsg: getDeviceLogFailureErrorType(toDeviceLogTerminalFailure(outcome.status)),
-            isTruncated: false,
-          };
+    case 'terminal': {
+      if (isFollow && hasContent) {
+        return { logs: 'keep', errorTypeOrMsg: 'CONNECTION_CLOSED', isTruncated: false };
+      }
+      const failure = toDeviceLogTerminalFailure(outcome.status);
+      return {
+        logs: 'clear',
+        errorTypeOrMsg: getDeviceLogFailureErrorType(failure),
+        errorDetails: failure.message || undefined,
+        isTruncated: false,
+      };
+    }
     case 'failed':
       return isFollow && hasContent
         ? { logs: 'keep', errorTypeOrMsg: 'CONNECTION_CLOSED', isTruncated: false }

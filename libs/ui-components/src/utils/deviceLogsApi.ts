@@ -43,9 +43,15 @@ export enum DeviceLogBoot {
  */
 export enum DeviceLogReason {
   CAPABILITY_UNSUPPORTED = 'CapabilityUnsupported',
+  RETRIEVAL_FAILED = 'RetrievalFailed',
+  INVALID_PARAMETERS = 'InvalidParameters',
+  FORBIDDEN = 'Forbidden',
   SOURCE_NOT_FOUND = 'SourceNotFound',
+  SOURCE_NOT_PERMITTED = 'SourceNotPermitted',
   SOURCE_NOT_REGULAR_FILE = 'SourceNotRegularFile',
+  SOURCE_NOT_READABLE = 'SourceNotReadable',
   SOURCE_NOT_TEXT_ENCODED = 'SourceNotTextEncoded',
+  BOOT_UNAVAILABLE = 'BootUnavailable',
   RESPONSE_TOO_LARGE = 'ResponseTooLarge',
   DEVICE_TIMEOUT = 'DeviceTimeout',
   DEVICE_UNREACHABLE = 'DeviceUnreachable',
@@ -185,12 +191,26 @@ export const buildDeviceLogsEndpoint = (deviceId: string, params: DeviceLogSearc
  */
 export const getDeviceLogFailureErrorType = (failure: DeviceLogFailure): DeviceLogErrorType => {
   switch (failure.reason) {
+    case DeviceLogReason.CAPABILITY_UNSUPPORTED:
+      return 'CAPABILITY_UNSUPPORTED';
+    case DeviceLogReason.RETRIEVAL_FAILED:
+      return 'RETRIEVAL_FAILED';
+    case DeviceLogReason.INVALID_PARAMETERS:
+      return 'INVALID_PARAMETERS';
+    case DeviceLogReason.FORBIDDEN:
+      return 'FORBIDDEN';
     case DeviceLogReason.SOURCE_NOT_FOUND:
       return 'FILE_NOT_FOUND';
     case DeviceLogReason.SOURCE_NOT_REGULAR_FILE:
       return 'FILE_IS_DIRECTORY';
+    case DeviceLogReason.SOURCE_NOT_PERMITTED:
+      return 'SOURCE_NOT_PERMITTED';
+    case DeviceLogReason.SOURCE_NOT_READABLE:
+      return 'SOURCE_NOT_READABLE';
     case DeviceLogReason.SOURCE_NOT_TEXT_ENCODED:
       return 'NOT_A_TEXT_FILE';
+    case DeviceLogReason.BOOT_UNAVAILABLE:
+      return 'BOOT_UNAVAILABLE';
     case DeviceLogReason.RESPONSE_TOO_LARGE:
       return 'FILE_TOO_LARGE';
     case DeviceLogReason.DEVICE_TIMEOUT:

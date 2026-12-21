@@ -32,9 +32,18 @@ export const DEVICE_LOG_API_SYSTEMD_UNIT_PATTERN = /^[0-9a-zA-Z:@._\-!*?]+$/;
 const DOT_ONLY_STRING_PATTERN = /^\.+$/;
 
 export type DeviceLogFileErrorType = 'FILE_NOT_FOUND' | 'FILE_IS_DIRECTORY' | 'NOT_A_TEXT_FILE' | 'FILE_TOO_LARGE';
+export type DeviceLogApiErrorType =
+  | DeviceLogFileErrorType
+  | 'BOOT_UNAVAILABLE'
+  | 'CAPABILITY_UNSUPPORTED'
+  | 'SOURCE_NOT_PERMITTED'
+  | 'SOURCE_NOT_READABLE'
+  | 'RETRIEVAL_FAILED'
+  | 'INVALID_PARAMETERS'
+  | 'FORBIDDEN';
 export type DeviceLogTransportErrorType = 'TIMEOUT' | 'CONNECTION_CLOSED' | 'CONNECTION_ERROR';
 
-export type DeviceLogErrorType = DeviceLogFileErrorType | DeviceLogTransportErrorType;
+export type DeviceLogErrorType = DeviceLogApiErrorType | DeviceLogTransportErrorType;
 
 export enum DeviceLogCategory {
   AGENT = 'agent',
@@ -90,6 +99,8 @@ export type DeviceLogsController = {
   isFetching: boolean;
   isStreaming: boolean;
   errorTypeOrMsg: DeviceLogErrorType | undefined;
+  /** Raw message from the service, shown as error details when the error has a friendly view. */
+  errorDetails: string | undefined;
   /** The service cut the output at its line cap, so older entries were not sent. */
   isTruncated: boolean;
   /** The next retrieval will use the device logs API, which accepts fewer unit patterns than journalctl. */
