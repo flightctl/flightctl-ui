@@ -35,15 +35,20 @@ const CONTENT_TYPES = {
 
 const sendFile = (res, filePath) => {
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath)
+  const stream = fs.createReadStream(filePath);
+  stream
+    .on('open', () => {
+      res.writeHead(200, { 'Content-Type': CONTENT_TYPES[ext] || 'application/octet-stream' });
+      stream.pipe(res);
+    })
     .on('error', () => {
       if (!res.headersSent) {
         res.writeHead(500);
+        res.end();
+      } else {
+        res.destroy();
       }
-      res.end();
-    })
-    .pipe(res);
+    });
 };
 
 const server = http.createServer((req, res) => {
