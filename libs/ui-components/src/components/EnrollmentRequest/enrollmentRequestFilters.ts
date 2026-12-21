@@ -19,6 +19,20 @@ export const parseEnrollmentRequestStatuses = (searchParams: URLSearchParams): E
   return [...new Set(fromUrl)];
 };
 
+/** Applied when the URL has no status filter, for example when the list is opened from the tabs. */
+export const DEFAULT_ENROLLMENT_REQUEST_STATUSES: EnrollmentRequestStatus[] = [EnrollmentRequestStatus.Pending];
+
+/**
+ * Returns the params with the default status filter when they have no valid status filter.
+ * Returns undefined when they already have one, such as a bookmarked link, since it must be respected.
+ */
+export const getParamsWithDefaultEnrollmentRequestStatuses = (
+  searchParams: URLSearchParams,
+): URLSearchParams | undefined =>
+  parseEnrollmentRequestStatuses(searchParams).length > 0
+    ? undefined
+    : setEnrollmentRequestStatusesInParams(searchParams, DEFAULT_ENROLLMENT_REQUEST_STATUSES);
+
 export const setEnrollmentRequestStatusesInParams = (
   searchParams: URLSearchParams,
   statuses: EnrollmentRequestStatus[],

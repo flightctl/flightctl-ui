@@ -209,7 +209,11 @@ export const DEVICE_TEXT_FILTER_KEYS = [
 
 // Filters that require the user to enter some free-text. The certificate filter is set from the certificate
 // pages, and the revoked certificate flag is an option of the status filter.
-export const DEVICE_SEARCH_FILTER_KEYS = [FilterSearchParams.NameOrAlias, FilterSearchParams.CveId];
+export const DEVICE_SEARCH_FILTER_KEYS = [
+  FilterSearchParams.NameOrAlias,
+  FilterSearchParams.EnrollmentCertificate,
+  FilterSearchParams.CveId,
+];
 
 export type DeviceTextFilterKey = (typeof DEVICE_TEXT_FILTER_KEYS)[number];
 export type DeviceFilterTypes = DeviceTextFilterKey | FilterSearchParams.Label;

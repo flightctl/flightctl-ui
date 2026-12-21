@@ -41,11 +41,11 @@ import { RESOURCE, VERB } from '../../types/rbac';
 import { usePermissionsContext } from '../common/PermissionsContext';
 import LabelsView from '../common/LabelsView';
 import DetailsPageCard from '../DetailsPage/DetailsPageCard';
-import SystemInfoDescriptionGroup from '../Device/DeviceDetails/SystemInfoDescriptionGroup';
 import ApproveDeviceModal from '../modals/ApproveDeviceModal/ApproveDeviceModal';
 import RejectRequestModal from '../modals/RejectRequestModal/RejectRequestModal';
 import EnrollmentRequestStatus from '../Status/EnrollmentRequestStatus';
 import EnrollmentRequestTpmStatus from '../Status/EnrollmentRequestTpmStatus';
+import RequestDeviceInformationCard from './RequestDeviceInformationCard';
 
 type EnrollmentRequestReviewProps = {
   enrollmentRequestId?: string;
@@ -343,42 +343,11 @@ const EnrollmentRequestReview = ({
                     </DetailsPageCard>
                   </StackItem>
                   <StackItem>
-                    <DetailsPageCard>
-                      <CardTitle>{t('Device information')}</CardTitle>
-                      <CardBody>
-                        {systemInfoResult.mainEntries.length > 0 ? (
-                          <Stack hasGutter>
-                            <StackItem>
-                              <Content component="p">{t('Reported when this request was submitted.')}</Content>
-                            </StackItem>
-                            <StackItem>
-                              <DescriptionList columnModifier={{ default: '1Col', md: '2Col' }}>
-                                {systemInfoResult.mainEntries.map((entry) => (
-                                  <SystemInfoDescriptionGroup key={entry.key} entry={entry} />
-                                ))}
-                              </DescriptionList>
-                            </StackItem>
-                          </Stack>
-                        ) : (
-                          <Content component="p">{t("The device didn't report system information.")}</Content>
-                        )}
-                      </CardBody>
-                    </DetailsPageCard>
+                    <RequestDeviceInformationCard
+                      systemEntries={systemInfoResult.mainEntries}
+                      customEntries={customInfoResult.entries}
+                    />
                   </StackItem>
-                  {customInfoResult.entries.length > 0 && (
-                    <StackItem>
-                      <DetailsPageCard>
-                        <CardTitle>{t('Custom data')}</CardTitle>
-                        <CardBody>
-                          <DescriptionList columnModifier={{ default: '1Col', md: '2Col' }}>
-                            {customInfoResult.entries.map((entry) => (
-                              <SystemInfoDescriptionGroup key={entry.key} entry={entry} />
-                            ))}
-                          </DescriptionList>
-                        </CardBody>
-                      </DetailsPageCard>
-                    </StackItem>
-                  )}
                 </Stack>
               </GridItem>
 
@@ -405,7 +374,7 @@ const EnrollmentRequestReview = ({
                           )}
                           {hasApprovedLabels && (
                             <StackItem>
-                              <Title headingLevel="h3" size="md">
+                              <Title headingLevel="h3" size="md" className="pf-v6-u-mb-sm">
                                 {t('Approved labels')}
                               </Title>
                               {Object.keys(approvedLabels).length > 0 ? (
