@@ -93,6 +93,22 @@ export const DeviceLogsEmptyState = () => {
   );
 };
 
+// Users that only have the "devices/logs" permission can only retrieve logs from devices with agent version 1.5 or later.
+// Users that also have the "devices/console" permission can retrieve logs from older agents as well.
+export const DeviceLogsApiUnavailable = () => {
+  const { t } = useTranslation();
+
+  return (
+    <EmptyState headingLevel="h4" titleText={t('Device logs unavailable')}>
+      <EmptyStateBody>
+        {t(
+          "Logs cannot be retrieved because this device's agent does not support log retrieval. You can only retrieve device logs from devices with agent version 1.5 or later.",
+        )}
+      </EmptyStateBody>
+    </EmptyState>
+  );
+};
+
 export const DeviceLogsDisconnectedBanner = ({ onRetry }: { onRetry: VoidFunction }) => {
   const { t } = useTranslation();
   return (

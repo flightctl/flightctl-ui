@@ -143,6 +143,15 @@ export type DeviceLogsTransportInput = {
 };
 
 /**
+ * Reports that the device does not support log retrieval API, and the caller has no "devices/console" permission.
+ * The Logs tab shows an explanation instead of offering a search that cannot succeed.
+ */
+export const isDeviceLogsUnavailable = ({ grants, agentVersion }: DeviceLogsTransportInput): boolean =>
+  grants.canGetDeviceLogs &&
+  !grants.canGetDeviceConsole &&
+  getDeviceLogsAgentCapability(agentVersion) === DeviceLogsAgentCapability.UNSUPPORTED;
+
+/**
  * Chooses the transport for the next retrieval.
  *
  * The logs grant and the console grant are independent, and neither implies the other. A caller

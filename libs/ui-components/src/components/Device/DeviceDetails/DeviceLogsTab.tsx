@@ -24,6 +24,7 @@ import {
   DeviceLogsEmptyState,
   DeviceLogsRetrievalError,
   DeviceLogsTruncatedBanner,
+  DeviceLogsApiUnavailable,
 } from './DeviceLogsEmptyState';
 import DeviceLogsSearchToolbar from './DeviceLogsSearchToolbar';
 import DeviceLogsInnerToolbar from './DeviceLogsInnerToolbar';
@@ -63,6 +64,7 @@ const DeviceLogsTab = ({ deviceId, agentVersion }: DeviceLogsTabProps) => {
     errorTypeOrMsg,
     isTruncated,
     usesLogsApi,
+    isLogRetrievalUnavailable,
     fetchSnapshot,
     startLiveStream,
     clearSession,
@@ -188,6 +190,10 @@ const DeviceLogsTab = ({ deviceId, agentVersion }: DeviceLogsTabProps) => {
     () => getDeviceLogSearchSchema(t, { restrictUnitPattern: usesLogsApi }),
     [t, usesLogsApi],
   );
+
+  if (isLogRetrievalUnavailable) {
+    return <DeviceLogsApiUnavailable />;
+  }
 
   return (
     <Formik<DeviceLogSearchParams>

@@ -94,6 +94,8 @@ export type DeviceLogsController = {
   isTruncated: boolean;
   /** The next retrieval will use the device logs API, which accepts fewer unit patterns than journalctl. */
   usesLogsApi: boolean;
+  /** Device agent does not support log retrieval API, and the user does not have the "devices/console" permission. */
+  isLogRetrievalUnavailable: boolean;
   fetchSnapshot: (params: DeviceLogSearchParams) => Promise<boolean>;
   startLiveStream: (params: DeviceLogSearchParams) => Promise<boolean>;
   cancelSearch: VoidFunction;

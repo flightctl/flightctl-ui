@@ -13,6 +13,7 @@ import {
   canFallBackToConsole,
   getDeviceLogsContextKey,
   isDeviceLogsGrantWithdrawn,
+  isDeviceLogsUnavailable,
   selectDeviceLogsTransport,
 } from '../utils/deviceLogsTransport';
 
@@ -60,6 +61,7 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
     agentVersion,
     isAgentCapabilityRefused: agentCapabilityRefusedIn === contextKey,
   });
+  const isLogRetrievalUnavailable = isDeviceLogsUnavailable({ grants, agentVersion });
   // What is on screen was produced by the transport that ran, so that is what is shown until a
   // new retrieval runs or the output is discarded; the preference only decides the next one.
   const transport = activeTransport ?? preferredTransport;
@@ -237,6 +239,7 @@ export const useDeviceLogs = ({ deviceId, agentVersion }: UseDeviceLogsArgs): De
     errorTypeOrMsg: active.errorTypeOrMsg,
     isTruncated: transport === DeviceLogsTransport.REST && restLogs.isTruncated,
     usesLogsApi: preferredTransport === DeviceLogsTransport.REST,
+    isLogRetrievalUnavailable,
     fetchSnapshot,
     startLiveStream,
     cancelSearch: clearSession,

@@ -9,6 +9,7 @@ import {
   getDeviceLogsAgentCapability,
   getDeviceLogsContextKey,
   isDeviceLogsGrantWithdrawn,
+  isDeviceLogsUnavailable,
   selectDeviceLogsTransport,
 } from './deviceLogsTransport';
 
@@ -89,6 +90,27 @@ describe('selectDeviceLogsTransport', () => {
     expect(selectDeviceLogsTransport({ grants: logsOnly, agentVersion: '1.5.0', isAgentCapabilityRefused: true })).toBe(
       DeviceLogsTransport.REST,
     );
+  });
+});
+
+describe('isDeviceLogsUnavailable', () => {
+  it('When only the logs grant is held and the agent is too old, it should report logs unavailable', () => {
+    expect(isDeviceLogsUnavailable({ grants: logsOnly, agentVersion: '1.4.0' })).toBe(true);
+  });
+
+  it.each(['1.5.0', '1.6.0', undefined, 'unknown'])(
+    'When only the logs grant is held and the agent reports %s, it should allow the API attempt',
+    (agentVersion) => {
+      expect(isDeviceLogsUnavailable({ grants: logsOnly, agentVersion })).toBe(false);
+    },
+  );
+
+  it('When the console grant offers a fallback, it should not report logs unavailable', () => {
+    expect(isDeviceLogsUnavailable({ grants: bothGrants, agentVersion: '1.4.0' })).toBe(false);
+  });
+
+  it('When only the console grant is held, it should not report logs unavailable', () => {
+    expect(isDeviceLogsUnavailable({ grants: consoleOnly, agentVersion: '1.4.0' })).toBe(false);
   });
 });
 
