@@ -34,7 +34,8 @@
     "gen-types": "node ./scripts/openapi-typescript.js && npm run build",
     "fix-condition-type": "node ./scripts/fix-condition-type.js",
     "fix-device-system-info": "node ./scripts/fix-device-system-info.js",
-    "ts-node": "ts-node -O '{\"module\":\"commonjs\"}'"
+    "ts-node": "ts-node -O '{\"module\":\"commonjs\"}'",
+    "gen-types:from": "node ./scripts/openapi-typescript.js --build"
   },
   "devDependencies": {
     "openapi-typescript-codegen": "^0.27.0"
