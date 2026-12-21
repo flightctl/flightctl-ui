@@ -46,17 +46,6 @@ export const getDeviceLogsContextKey = ({
     String(grants.canGetDeviceConsole),
   ].join(CONTEXT_KEY_SEPARATOR);
 
-/**
- * Reports a grant that was held and is not held any more.
- *
- * A withdrawal ends the retrieval it permitted and clears what that produced. Newly holding a
- * grant is not the same event: it cannot make output already shown unauthorized, and treating it
- * as one would discard the retry it just made possible.
- */
-export const isDeviceLogsGrantWithdrawn = (previous: DeviceLogsGrants, current: DeviceLogsGrants): boolean =>
-  (previous.canGetDeviceLogs && !current.canGetDeviceLogs) ||
-  (previous.canGetDeviceConsole && !current.canGetDeviceConsole);
-
 export type DeviceLogsCapabilityInput = {
   grants: DeviceLogsGrants;
   /** `status.systemInfo.deviceLogsSupported`; only `true` confirms the agent can answer. */
@@ -115,8 +104,8 @@ export type DeviceLogsFallbackInput = {
   hasContent: boolean;
   /** True while this attempt is still the one the user is waiting for. */
   isCurrentRequest: boolean;
-  /** The console grant as re-read from the API, not as remembered from an earlier render. */
-  hasFreshConsoleGrant: boolean;
+  /** Whether the permissions loaded for this session include `get` on `devices/console`. */
+  hasConsoleGrant: boolean;
 };
 
 /**
@@ -125,14 +114,13 @@ export type DeviceLogsFallbackInput = {
  * The only refusal that earns a retry is the service's structured statement, before any content,
  * that the device's agent does not implement log retrieval. Every other outcome -- any other 501,
  * a failure reported inside the stream, a denial, an absent device, a transport or validation
- * failure, or an attempt the user has already left behind -- is reported as it stands. The
- * service remains the authority on what this caller may read, so a console grant that is not
- * currently held is not a fallback.
+ * failure, or an attempt the user has already left behind -- is reported as it stands. The API
+ * still enforces the console grant when the session is opened.
  */
 export const canFallBackToConsole = ({
   failure,
   hasContent,
   isCurrentRequest,
-  hasFreshConsoleGrant,
+  hasConsoleGrant,
 }: DeviceLogsFallbackInput): boolean =>
-  failure !== undefined && isCapabilityUnsupported(failure) && !hasContent && isCurrentRequest && hasFreshConsoleGrant;
+  failure !== undefined && isCapabilityUnsupported(failure) && !hasContent && isCurrentRequest && hasConsoleGrant;

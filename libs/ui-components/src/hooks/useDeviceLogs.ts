@@ -2,7 +2,6 @@ import * as React from 'react';
 
 import { useDeviceConsoleLogs } from './useDeviceConsoleLogs';
 import { type DeviceLogsRequestMode, useDeviceRestLogs } from './useDeviceRestLogs';
-import { FETCH_PERIOD_MS } from './useFetchPeriodically';
 import { usePermissionsContext } from '../components/common/PermissionsContext';
 import { useOrganizationGuardContext } from '../components/common/OrganizationGuard';
 import { RESOURCE, VERB } from '../types/rbac';
@@ -12,7 +11,6 @@ import {
   DeviceLogsTransport,
   canFallBackToConsole,
   getDeviceLogsContextKey,
-  isDeviceLogsGrantWithdrawn,
   isDeviceLogsUnavailable,
   selectDeviceLogsTransport,
 } from '../utils/deviceLogsTransport';
@@ -33,13 +31,11 @@ export type UseDeviceLogsArgs = {
  *
  * Everything here is scoped to the device, the organization, the reported log capability and the
  * grants held: a change to any of them abandons the work in flight, drops what is on screen and
- * decides again from scratch, so output read under one context is never shown under another. The
- * grants themselves are re-read on the site-standard polling period, because the service may
- * withdraw one at any time and it, not this hook, is the authority on what may be read.
+ * decides again from scratch, so output read under one context is never shown under another.
  */
 export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsArgs): DeviceLogsController => {
   const { currentOrganization } = useOrganizationGuardContext();
-  const { checkPermissions, refreshPermissions } = usePermissionsContext();
+  const { checkPermissions } = usePermissionsContext();
 
   const organizationId = currentOrganization?.id ?? '';
   const [canGetDeviceLogs, canGetDeviceConsole] = checkPermissions(DEVICE_LOGS_PERMISSIONS);
@@ -99,29 +95,6 @@ export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsAr
     };
   }, [scopeKey, resetTransports]);
 
-  // A withdrawn grant ends the retrieval it permitted and clears what it produced. A grant that
-  // is newly held is not treated the same way: it cannot make output already shown unauthorized,
-  // and discarding work on it would cancel the very retry it just made possible.
-  const previousGrantsRef = React.useRef(grants);
-  React.useEffect(() => {
-    const previous = previousGrantsRef.current;
-    const current = { canGetDeviceLogs, canGetDeviceConsole };
-    previousGrantsRef.current = current;
-    if (isDeviceLogsGrantWithdrawn(previous, current)) {
-      resetTransports();
-    }
-  }, [canGetDeviceLogs, canGetDeviceConsole, resetTransports]);
-
-  // The service may withdraw a grant at any time, so the grants are re-read while the tab is
-  // open, on the period the rest of the site polls on. A change is acted on above; it never
-  // swaps the transport underneath output that is already on screen.
-  React.useEffect(() => {
-    const intervalId = setInterval(() => {
-      void refreshPermissions(DEVICE_LOGS_PERMISSIONS);
-    }, FETCH_PERIOD_MS);
-    return () => clearInterval(intervalId);
-  }, [refreshPermissions]);
-
   const runAction = React.useCallback(
     async (params: DeviceLogSearchParams, mode: DeviceLogsRequestMode): Promise<boolean> => {
       const generation = ++actionGenerationRef.current;
@@ -163,17 +136,14 @@ export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsAr
       }
 
       // The service refused the device's logs before it sent anything. The console transport can
-      // still read them, but only for a caller who holds the console grant now: the grant is
-      // re-read rather than taken from the render this action started in.
-      const [hasFreshConsoleGrant] = await refreshPermissions([DEVICE_CONSOLE_PERMISSION]);
+      // still read them when the permissions loaded for this session include the console grant.
       const mayFallBack = canFallBackToConsole({
         failure: result.failure,
         hasContent: false,
         // The device, organization and log capability the attempt was made for must still be the
-        // ones on screen. A grant that changed meanwhile is the point of re-reading it, not a
-        // reason to abandon the attempt.
+        // ones on screen.
         isCurrentRequest: isCurrentAction() && startedScope === scopeKeyRef.current,
-        hasFreshConsoleGrant,
+        hasConsoleGrant: canGetDeviceConsole,
       });
       if (!mayFallBack) {
         if (isCurrentAction()) {
@@ -185,7 +155,7 @@ export const useDeviceLogs = ({ deviceId, deviceLogsSupported }: UseDeviceLogsAr
       setAgentCapabilityRefusedIn(startedIn);
       return runOnConsole();
     },
-    [refreshPermissions],
+    [canGetDeviceConsole],
   );
 
   const fetchSnapshot = React.useCallback(

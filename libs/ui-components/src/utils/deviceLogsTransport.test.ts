@@ -6,7 +6,6 @@ import {
   DeviceLogsTransport,
   canFallBackToConsole,
   getDeviceLogsContextKey,
-  isDeviceLogsGrantWithdrawn,
   isDeviceLogsUnavailable,
   selectDeviceLogsTransport,
 } from './deviceLogsTransport';
@@ -89,7 +88,7 @@ const eligibleFallback = {
   failure: capabilityRefusal,
   hasContent: false,
   isCurrentRequest: true,
-  hasFreshConsoleGrant: true,
+  hasConsoleGrant: true,
 };
 
 describe('canFallBackToConsole', () => {
@@ -98,8 +97,7 @@ describe('canFallBackToConsole', () => {
   });
 
   it('When no console grant is currently held, it should refuse to fall back', () => {
-    // The service is the authority on what the caller may read, and a remembered grant is not it.
-    expect(canFallBackToConsole({ ...eligibleFallback, hasFreshConsoleGrant: false })).toBe(false);
+    expect(canFallBackToConsole({ ...eligibleFallback, hasConsoleGrant: false })).toBe(false);
   });
 
   it('When the refusal arrived after content, it should refuse to fall back', () => {
@@ -160,24 +158,5 @@ describe('getDeviceLogsContextKey', () => {
     expect(getDeviceLogsContextKey({ ...baseContext, deviceId: 'dev', organizationId: '1org-a' })).not.toBe(
       getDeviceLogsContextKey({ ...baseContext, deviceId: 'dev1', organizationId: 'org-a' }),
     );
-  });
-});
-
-describe('isDeviceLogsGrantWithdrawn', () => {
-  it.each([
-    ['the logs grant', bothGrants, consoleOnly],
-    ['the console grant', bothGrants, logsOnly],
-    ['both grants', bothGrants, noGrants],
-    ['the only grant', consoleOnly, noGrants],
-  ])('When %s is withdrawn, it should report a withdrawal', (_name, previous, current) => {
-    expect(isDeviceLogsGrantWithdrawn(previous, current)).toBe(true);
-  });
-
-  it.each([
-    ['nothing changes', bothGrants, bothGrants],
-    ['a grant is added', logsOnly, bothGrants],
-    ['the first grant arrives', noGrants, consoleOnly],
-  ])('When %s, it should report no withdrawal', (_name, previous, current) => {
-    expect(isDeviceLogsGrantWithdrawn(previous, current)).toBe(false);
   });
 });
