@@ -1,5 +1,6 @@
 import { getNextCalendarDay } from './dates';
 import {
+  DEVICE_LOG_AGENT_UNIT,
   DEVICE_LOG_BASE_PATH,
   DeviceLogCategory,
   DeviceLogLevel,
@@ -9,8 +10,6 @@ import {
   MAX_LOG_LINES,
   MAX_LOG_LINES_WHEN_STREAMING,
 } from './deviceLogs';
-
-const FLIGHTCTL_AGENT_UNIT = 'flightctl-agent.service';
 
 export const DEVICE_LOGS_STREAM_FOOTER_PREFIX = '__FLIGHTCTL_DEVICE_LOGS_EOF__';
 
@@ -75,7 +74,7 @@ const getTimeOption = (params: DeviceLogSearchParams): string[] => {
 const getCategoryOption = (params: DeviceLogSearchParams): string[] => {
   switch (params.category) {
     case DeviceLogCategory.AGENT:
-      return ['-u', FLIGHTCTL_AGENT_UNIT];
+      return ['-u', DEVICE_LOG_AGENT_UNIT];
     case DeviceLogCategory.SYSTEM: {
       const unit = params.systemdUnit;
       return unit ? ['-u', unit] : [];

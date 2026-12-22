@@ -1,0 +1,126 @@
+import { type DeviceLogFailure, isCapabilityUnsupported } from './deviceLogsApi';
+
+export enum DeviceLogsTransport {
+  /** The device logs API. */
+  REST = 'rest',
+  /** The console session the Logs tab used before the API existed. */
+  CONSOLE = 'console',
+  /** Neither grant is held, so nothing can be retrieved. */
+  NONE = 'none',
+}
+
+export type DeviceLogsGrants = {
+  /** `get` on `devices/logs`. */
+  canGetDeviceLogs: boolean;
+  /** `get` on `devices/console`. */
+  canGetDeviceConsole: boolean;
+};
+
+export type DeviceLogsContext = {
+  deviceId: string;
+  /** Organization the device was read in; two organizations may hold a device of the same name. */
+  organizationId: string;
+  /** `status.systemInfo.deviceLogsSupported`; only `true` confirms the agent can answer. */
+  deviceLogsSupported: boolean | undefined;
+  grants: DeviceLogsGrants;
+};
+
+const CONTEXT_KEY_SEPARATOR = '\u0000';
+
+/**
+ * Names the context a retrieval belongs to. Log text, the transport decision and any request in
+ * flight are only ever valid for the context they were produced in, so the key spells out every
+ * input that decision depended on rather than standing in for it with the device name.
+ */
+export const getDeviceLogsContextKey = ({
+  deviceId,
+  organizationId,
+  deviceLogsSupported,
+  grants,
+}: DeviceLogsContext): string =>
+  [
+    deviceId,
+    organizationId,
+    String(deviceLogsSupported),
+    String(grants.canGetDeviceLogs),
+    String(grants.canGetDeviceConsole),
+  ].join(CONTEXT_KEY_SEPARATOR);
+
+export type DeviceLogsCapabilityInput = {
+  grants: DeviceLogsGrants;
+  /** `status.systemInfo.deviceLogsSupported`; only `true` confirms the agent can answer. */
+  deviceLogsSupported: boolean | undefined;
+};
+
+export type DeviceLogsTransportInput = DeviceLogsCapabilityInput & {
+  /**
+   * True once the service has refused this device's logs because its agent cannot answer them.
+   * The caller scopes that memory to the device, organization, log capability and grants, so a
+   * change to any of them starts the decision over.
+   */
+  isAgentCapabilityRefused?: boolean;
+};
+
+/**
+ * Reports that the device does not support log retrieval API, and the caller has no "devices/console" permission.
+ * The Logs tab shows an explanation instead of offering a search that cannot succeed.
+ *
+ * Support is an explicit capability report, not a version comparison: agents that predate the
+ * capability omit the field, and an agent that has not reported status cannot serve logs yet.
+ */
+export const isDeviceLogsUnavailable = ({ grants, deviceLogsSupported }: DeviceLogsCapabilityInput): boolean =>
+  grants.canGetDeviceLogs && !grants.canGetDeviceConsole && deviceLogsSupported !== true;
+
+/**
+ * Chooses the transport for the next retrieval.
+ *
+ * The logs grant and the console grant are independent, and neither implies the other. A caller
+ * holding only the console grant keeps the console transport. A caller holding the logs grant
+ * uses the API, except where the console is also granted and the device has already said it
+ * cannot answer: either by not reporting `deviceLogsSupported=true`, or by having been refused
+ * for that reason. A caller holding only the logs grant never opens a console session; it is
+ * shown whatever the service answers.
+ */
+export const selectDeviceLogsTransport = ({
+  grants,
+  deviceLogsSupported,
+  isAgentCapabilityRefused = false,
+}: DeviceLogsTransportInput): DeviceLogsTransport => {
+  if (!grants.canGetDeviceLogs) {
+    return grants.canGetDeviceConsole ? DeviceLogsTransport.CONSOLE : DeviceLogsTransport.NONE;
+  }
+  if (!grants.canGetDeviceConsole) {
+    return DeviceLogsTransport.REST;
+  }
+  return deviceLogsSupported !== true || isAgentCapabilityRefused
+    ? DeviceLogsTransport.CONSOLE
+    : DeviceLogsTransport.REST;
+};
+
+export type DeviceLogsFallbackInput = {
+  /** The refusal the service sent, or undefined when the attempt failed some other way. */
+  failure: DeviceLogFailure | undefined;
+  /** True once any log text has been shown for this attempt. */
+  hasContent: boolean;
+  /** True while this attempt is still the one the user is waiting for. */
+  isCurrentRequest: boolean;
+  /** Whether the permissions loaded for this session include `get` on `devices/console`. */
+  hasConsoleGrant: boolean;
+};
+
+/**
+ * Reports whether an attempt on the API may be retried once on the console transport.
+ *
+ * The only refusal that earns a retry is the service's structured statement, before any content,
+ * that the device's agent does not implement log retrieval. Every other outcome -- any other 501,
+ * a failure reported inside the stream, a denial, an absent device, a transport or validation
+ * failure, or an attempt the user has already left behind -- is reported as it stands. The API
+ * still enforces the console grant when the session is opened.
+ */
+export const canFallBackToConsole = ({
+  failure,
+  hasContent,
+  isCurrentRequest,
+  hasConsoleGrant,
+}: DeviceLogsFallbackInput): boolean =>
+  failure !== undefined && isCapabilityUnsupported(failure) && !hasContent && isCurrentRequest && hasConsoleGrant;

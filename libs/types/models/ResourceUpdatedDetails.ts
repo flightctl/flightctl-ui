@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ResourceUpdatedDetailsUpdatedFields } from './ResourceUpdatedDetailsUpdatedFields';
 export type ResourceUpdatedDetails = {
   /**
    * The type of detail for discriminator purposes.
@@ -10,7 +11,7 @@ export type ResourceUpdatedDetails = {
   /**
    * List of fields that were updated in the resource.
    */
-  updatedFields: Array<'owner' | 'labels' | 'spec' | 'spec.selector' | 'spec.template' | 'status.conditions.EnrollmentHooks' | 'status.firmware'>;
+  updatedFields: Array<ResourceUpdatedDetailsUpdatedFields>;
   /**
    * The previous owner (if applicable).
    */

@@ -19,7 +19,13 @@ import {
   openTextInNewTab,
 } from '../../../utils/deviceLogDownload';
 import { UserPreferencesContext } from '../../Masthead/UserPreferencesProvider';
-import { DeviceLogsDisconnectedBanner, DeviceLogsEmptyState, DeviceLogsRetrievalError } from './DeviceLogsEmptyState';
+import {
+  DeviceLogsApiUnavailable,
+  DeviceLogsDisconnectedBanner,
+  DeviceLogsEmptyState,
+  DeviceLogsRetrievalError,
+  DeviceLogsTruncatedBanner,
+} from './DeviceLogsEmptyState';
 import DeviceLogsSearchToolbar from './DeviceLogsSearchToolbar';
 import DeviceLogsInnerToolbar from './DeviceLogsInnerToolbar';
 
@@ -29,6 +35,8 @@ const LOG_VIEWER_HEIGHT = 700;
 
 type DeviceLogsTabProps = {
   deviceId: string;
+  /** Whether the device's agent reports support for the device logs API. */
+  deviceLogsSupported?: boolean;
 };
 
 // Adds an extra delay to "Retrieve logs", to ensure the Cancel button and the new action results can be observed clearly.
@@ -39,7 +47,7 @@ const toSnapshotParams = (params: DeviceLogSearchParams): DeviceLogSearchParams 
   showLiveLogs: false,
 });
 
-const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
+const DeviceLogsTab = ({ deviceId, deviceLogsSupported }: DeviceLogsTabProps) => {
   const { t } = useTranslation();
   const { settings } = useAppContext();
   const { resolvedTheme } = React.useContext(UserPreferencesContext);
@@ -54,6 +62,10 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
     isFetching,
     isStreaming,
     errorTypeOrMsg,
+    errorDetails,
+    isTruncated,
+    usesLogsApi,
+    isLogRetrievalUnavailable,
     fetchSnapshot,
     startLiveStream,
     clearSession,
@@ -61,9 +73,7 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
     closeSession,
     clearLiveLogsPreference,
     retrySearch,
-  } = useDeviceLogs({
-    deviceId,
-  });
+  } = useDeviceLogs({ deviceId, deviceLogsSupported });
 
   const finishRetrievePending = React.useCallback(async () => {
     if (retrievePendingStartedAtRef.current === 0) {
@@ -174,10 +184,19 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
   const showRetrievalError = !isSearching && !showLogViewer && Boolean(errorTypeOrMsg);
   const isEmptyLiveSearch = isStreaming && lineCount === 0;
 
+  const validationSchema = React.useMemo(
+    () => getDeviceLogSearchSchema(t, { restrictUnitPattern: usesLogsApi }),
+    [t, usesLogsApi],
+  );
+
+  if (isLogRetrievalUnavailable) {
+    return <DeviceLogsApiUnavailable />;
+  }
+
   return (
     <Formik<DeviceLogSearchParams>
       initialValues={DEVICE_LOGS_FORM_INITIAL_VALUES}
-      validationSchema={getDeviceLogSearchSchema(t)}
+      validationSchema={validationSchema}
       onSubmit={runSnapshotSearch}
     >
       <Stack hasGutter>
@@ -200,7 +219,9 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
           </Bullseye>
         )}
         {showEmptyState && <DeviceLogsEmptyState />}
-        {showRetrievalError && <DeviceLogsRetrievalError errorTypeOrMsg={errorTypeOrMsg as DeviceLogErrorType} />}
+        {showRetrievalError && (
+          <DeviceLogsRetrievalError errorTypeOrMsg={errorTypeOrMsg as DeviceLogErrorType} errorDetails={errorDetails} />
+        )}
         {showLogViewer && (
           <StackItem className="fctl-device-logs-viewer">
             <LogViewer
@@ -226,6 +247,9 @@ const DeviceLogsTab = ({ deviceId }: DeviceLogsTabProps) => {
                   {/* If we receive a disconection error after we had retrieved some logs, the logs stay visible. Users can download them and retry if needed. */}
                   {errorTypeOrMsg === 'CONNECTION_CLOSED' && (
                     <DeviceLogsDisconnectedBanner onRetry={() => void retrySearch()} />
+                  )}
+                  {isTruncated && errorTypeOrMsg !== 'CONNECTION_CLOSED' && (
+                    <DeviceLogsTruncatedBanner lineCount={lineCount} />
                   )}
                 </DeviceLogsInnerToolbar>
               }

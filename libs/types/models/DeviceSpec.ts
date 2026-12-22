@@ -7,6 +7,7 @@ import type { ConfigProviderSpec } from './ConfigProviderSpec';
 import type { ConfigResource } from './ConfigResource';
 import type { DeviceConsole } from './DeviceConsole';
 import type { DeviceDecommission } from './DeviceDecommission';
+import type { DeviceLogSession } from './DeviceLogSession';
 import type { DeviceOsSpec } from './DeviceOsSpec';
 import type { DeviceUpdatePolicySpec } from './DeviceUpdatePolicySpec';
 import type { FirmwareSpec } from './FirmwareSpec';
@@ -46,6 +47,10 @@ export type DeviceSpec = {
    * The list of active console sessions.
    */
   consoles?: Array<DeviceConsole>;
+  /**
+   * The list of pending log sessions.
+   */
+  logSessions?: Array<DeviceLogSession>;
   decommissioning?: DeviceDecommission;
   firmware?: FirmwareSpec;
 };

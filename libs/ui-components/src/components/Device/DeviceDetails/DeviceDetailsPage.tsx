@@ -48,6 +48,7 @@ import OnboardingReviewModal from './OnboardingReviewModal';
 const deviceDetailsPermissions = [
   { kind: RESOURCE.DEVICE_CONSOLE, verb: VERB.GET },
   { kind: RESOURCE.DEVICE_APPLICATION_CONSOLE, verb: VERB.GET },
+  { kind: RESOURCE.DEVICE_LOGS, verb: VERB.GET },
   { kind: RESOURCE.DEVICE, verb: VERB.DELETE },
   { kind: RESOURCE.DEVICE, verb: VERB.PATCH },
   { kind: RESOURCE.DEVICE_DECOMMISSION, verb: VERB.UPDATE },
@@ -70,12 +71,21 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
   const isEnrolled = !device || isDeviceEnrolled(device);
 
   const { checkPermissions } = usePermissionsContext();
-  const [hasDeviceConsoleAccess, hasAppConsoleAccess, canDelete, hasEditPermissions, canDecommission, canResume] =
-    checkPermissions(deviceDetailsPermissions);
+  const [
+    hasDeviceConsoleAccess,
+    hasAppConsoleAccess,
+    hasDeviceLogsAccess,
+    canDelete,
+    hasEditPermissions,
+    canDecommission,
+    canResume,
+  ] = checkPermissions(deviceDetailsPermissions);
 
   const canEdit = hasEditPermissions && isEnrolled;
   const canViewTerminal = (hasDeviceConsoleAccess || hasAppConsoleAccess) && isEnrolled;
-  const canViewLogs = hasDeviceConsoleAccess && isEnrolled;
+  // Logs are served by the logs API or, for a caller who cannot use it, by a console session.
+  // The two grants are independent, so either one makes the tab available.
+  const canViewLogs = (hasDeviceLogsAccess || hasDeviceConsoleAccess) && isEnrolled;
 
   const tabKeys = [
     'details',
@@ -300,7 +310,17 @@ const DeviceDetailsPage = ({ children }: React.PropsWithChildren) => {
               }
             />
             {canViewTerminal && <Route path="terminal" element={<TerminalTab device={device} />} />}
-            {canViewLogs && <Route path="logs" element={<DeviceLogsTab deviceId={deviceId} />} />}
+            {canViewLogs && (
+              <Route
+                path="logs"
+                element={
+                  <DeviceLogsTab
+                    deviceId={deviceId}
+                    deviceLogsSupported={device.status?.systemInfo?.deviceLogsSupported}
+                  />
+                }
+              />
+            )}
             <Route path="events" element={<EventsCard kind={ResourceKind.DEVICE} objId={deviceId} />} />
           </Routes>
         </CatalogItemsProvider>

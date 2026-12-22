@@ -5,6 +5,9 @@ import { relativePathRegex } from '../components/form/validations';
 
 export const DEVICE_LOG_BASE_PATH = '/var/log';
 
+/** Systemd unit the Flight Control agent runs as; the only unit the "Agent" log category reads. */
+export const DEVICE_LOG_AGENT_UNIT = 'flightctl-agent.service';
+
 // Conservative estimate of average log line size.
 const AVERAGE_LOG_LINE_BYTES = 250;
 export const MAX_LOG_LINES = 100000;
@@ -21,12 +24,26 @@ const FILTER_ALL_VALUE = 'all';
  * Examples: sshd.service, flightctl-*.service, flightctl-agent@.service, flightctl-agent@*.service
  */
 const DEVICE_LOG_SYSTEMD_UNIT_PATTERN = /^[0-9a-zA-Z:@._\-\\[\]!*?]+$/;
+/**
+ * The device logs API accepts the same characters minus the character-class brackets and the
+ * backslash: it refuses them rather than hand journalctl a pattern that would silently match nothing.
+ */
+export const DEVICE_LOG_API_SYSTEMD_UNIT_PATTERN = /^[0-9a-zA-Z:@._\-!*?]+$/;
 const DOT_ONLY_STRING_PATTERN = /^\.+$/;
 
 export type DeviceLogFileErrorType = 'FILE_NOT_FOUND' | 'FILE_IS_DIRECTORY' | 'NOT_A_TEXT_FILE' | 'FILE_TOO_LARGE';
+export type DeviceLogApiErrorType =
+  | DeviceLogFileErrorType
+  | 'BOOT_UNAVAILABLE'
+  | 'CAPABILITY_UNSUPPORTED'
+  | 'SOURCE_NOT_PERMITTED'
+  | 'SOURCE_NOT_READABLE'
+  | 'RETRIEVAL_FAILED'
+  | 'INVALID_PARAMETERS'
+  | 'FORBIDDEN';
 export type DeviceLogTransportErrorType = 'TIMEOUT' | 'CONNECTION_CLOSED' | 'CONNECTION_ERROR';
 
-export type DeviceLogErrorType = DeviceLogFileErrorType | DeviceLogTransportErrorType;
+export type DeviceLogErrorType = DeviceLogApiErrorType | DeviceLogTransportErrorType;
 
 export enum DeviceLogCategory {
   AGENT = 'agent',
@@ -70,6 +87,34 @@ export type DeviceLogSearchParams = {
   logFilePath: string;
   /** When true, logs are streamed in follow mode instead of a one-shot snapshot. */
   showLiveLogs: boolean;
+};
+
+/**
+ * What the Logs tab drives, whichever transport serves the retrieval. Both transports expose it,
+ * so switching between them changes where the log text comes from and nothing the tab does.
+ */
+export type DeviceLogsController = {
+  logs: string[];
+  isConnecting: boolean;
+  isFetching: boolean;
+  isStreaming: boolean;
+  errorTypeOrMsg: DeviceLogErrorType | undefined;
+  /** Raw message from the service, shown as error details when the error has a friendly view. */
+  errorDetails: string | undefined;
+  /** The service cut the output at its line cap, so older entries were not sent. */
+  isTruncated: boolean;
+  /** The next retrieval will use the device logs API, which accepts fewer unit patterns than journalctl. */
+  usesLogsApi: boolean;
+  /** Device agent does not support log retrieval API, and the user does not have the "devices/console" permission. */
+  isLogRetrievalUnavailable: boolean;
+  fetchSnapshot: (params: DeviceLogSearchParams) => Promise<boolean>;
+  startLiveStream: (params: DeviceLogSearchParams) => Promise<boolean>;
+  cancelSearch: VoidFunction;
+  clearSession: VoidFunction;
+  stopLiveStream: VoidFunction;
+  closeSession: VoidFunction;
+  clearLiveLogsPreference: VoidFunction;
+  retrySearch: () => Promise<boolean>;
 };
 
 export const DEVICE_LOGS_FORM_INITIAL_VALUES: DeviceLogSearchParams = {
@@ -165,7 +210,7 @@ export const getDeviceLogLevelLabel = (t: TFunction, level: DeviceLogLevel): str
   }
 };
 
-export const getDeviceLogSearchSchema = (t: TFunction) => {
+export const getDeviceLogSearchSchema = (t: TFunction, { restrictUnitPattern = false } = {}) => {
   return Yup.object({
     category: Yup.string().oneOf(Object.values(DeviceLogCategory)).required(),
     timeRange: Yup.string().oneOf([...Object.values(DeviceLogTimeRange), FILTER_ALL_VALUE]),
@@ -185,10 +230,14 @@ export const getDeviceLogSearchSchema = (t: TFunction) => {
               (value) => !value || !DOT_ONLY_STRING_PATTERN.test(value),
             )
             .matches(
-              DEVICE_LOG_SYSTEMD_UNIT_PATTERN,
-              t(
-                'Enter a unit name or pattern. Use alphanumeric characters, dots (.), underscores (_), hyphens (-), at signs (@) and colons (:). Glob characters are allowed: (*, ?, [...]).',
-              ),
+              restrictUnitPattern ? DEVICE_LOG_API_SYSTEMD_UNIT_PATTERN : DEVICE_LOG_SYSTEMD_UNIT_PATTERN,
+              restrictUnitPattern
+                ? t(
+                    'Enter a unit name or pattern. Use alphanumeric characters, dots (.), underscores (_), hyphens (-), at signs (@) and colons (:). Glob characters are allowed: (*, ?).',
+                  )
+                : t(
+                    'Enter a unit name or pattern. Use alphanumeric characters, dots (.), underscores (_), hyphens (-), at signs (@) and colons (:). Glob characters are allowed: (*, ?, [...]).',
+                  ),
             ),
         otherwise: (schema) => schema,
       }),

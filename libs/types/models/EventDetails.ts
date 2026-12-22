@@ -20,10 +20,11 @@ import type { InternalTaskFailedDetails } from './InternalTaskFailedDetails';
 import type { InternalTaskPermanentlyFailedDetails } from './InternalTaskPermanentlyFailedDetails';
 import type { PrepareDeltasDetails } from './PrepareDeltasDetails';
 import type { ReferencedRepositoryUpdatedDetails } from './ReferencedRepositoryUpdatedDetails';
+import type { RepositoryChangeDetails } from './RepositoryChangeDetails';
 import type { ResourceSyncCompletedDetails } from './ResourceSyncCompletedDetails';
 import type { ResourceUpdatedDetails } from './ResourceUpdatedDetails';
 /**
  * Event-specific details, structured based on event type.
  */
-export type EventDetails = (ResourceUpdatedDetails | DeviceOwnershipChangedDetails | DeviceMultipleOwnersDetectedDetails | DeviceMultipleOwnersResolvedDetails | InternalTaskFailedDetails | InternalTaskPermanentlyFailedDetails | ResourceSyncCompletedDetails | ReferencedRepositoryUpdatedDetails | FleetRolloutStartedDetails | FleetRolloutFailedDetails | FleetRolloutCompletedDetails | FleetRolloutBatchDispatchedDetails | FleetRolloutBatchCompletedDetails | FleetRolloutDeviceSelectedDetails | DeviceVulnerabilityCveDetails | DependencyChangeDetectedDetails | DependencySyncProbeFailedDetails | ApplicationLifecycleChangedDetails | PrepareDeltasDetails | DeltaGenerationProgressDetails);
+export type EventDetails = (ResourceUpdatedDetails | RepositoryChangeDetails | DeviceOwnershipChangedDetails | DeviceMultipleOwnersDetectedDetails | DeviceMultipleOwnersResolvedDetails | InternalTaskFailedDetails | InternalTaskPermanentlyFailedDetails | ResourceSyncCompletedDetails | ReferencedRepositoryUpdatedDetails | FleetRolloutStartedDetails | FleetRolloutFailedDetails | FleetRolloutCompletedDetails | FleetRolloutBatchDispatchedDetails | FleetRolloutBatchCompletedDetails | FleetRolloutDeviceSelectedDetails | DeviceVulnerabilityCveDetails | DependencyChangeDetectedDetails | DependencySyncProbeFailedDetails | ApplicationLifecycleChangedDetails | PrepareDeltasDetails | DeltaGenerationProgressDetails);
 
