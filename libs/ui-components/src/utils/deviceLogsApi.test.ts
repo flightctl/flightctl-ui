@@ -267,6 +267,16 @@ describe('toDeviceLogHttpFailure', () => {
 
     expect(failure).toEqual({ code: 502, reason: '', message: 'Error 502: Bad Gateway' });
   });
+
+  it.each([
+    ['a non-string message', { message: { detail: 'failure' }, reason: 'RetrievalFailed', code: 502 }],
+    ['a non-string reason', { message: 'failure', reason: 502, code: 502 }],
+    ['a non-number code', { message: 'failure', reason: 'RetrievalFailed', code: '502' }],
+  ])('When the body carries %s, it should fall back to the HTTP status line', (_name, body) => {
+    const failure = toDeviceLogHttpFailure(502, 'Bad Gateway', JSON.stringify(body));
+
+    expect(failure).toEqual({ code: 502, reason: '', message: 'Error 502: Bad Gateway' });
+  });
 });
 
 describe('isCapabilityUnsupported', () => {

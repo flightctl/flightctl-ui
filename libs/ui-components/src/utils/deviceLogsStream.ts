@@ -1,7 +1,12 @@
 import type { Status } from '@flightctl/types';
 
 import { type DeviceLogErrorType } from './deviceLogs';
-import { type DeviceLogRecord, getDeviceLogFailureErrorType, toDeviceLogTerminalFailure } from './deviceLogsApi';
+import {
+  type DeviceLogRecord,
+  getDeviceLogFailureErrorType,
+  isPartialStatus,
+  toDeviceLogTerminalFailure,
+} from './deviceLogsApi';
 import { getErrorMessage } from './error';
 
 /**
@@ -54,9 +59,22 @@ const isAbortError = (err: unknown): boolean =>
 const parseRecord = (frame: string): DeviceLogRecord | undefined => {
   try {
     const parsed: unknown = JSON.parse(frame);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as DeviceLogRecord)
-      : undefined;
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return undefined;
+    }
+    const record = parsed as Record<string, unknown>;
+    if (record.content !== undefined && typeof record.content !== 'string') {
+      return undefined;
+    }
+    for (const flag of ['backlogComplete', 'truncated', 'rotated'] as const) {
+      if (record[flag] !== undefined && typeof record[flag] !== 'boolean') {
+        return undefined;
+      }
+    }
+    if (record.status !== undefined && !isPartialStatus(record.status)) {
+      return undefined;
+    }
+    return record as DeviceLogRecord;
   } catch {
     return undefined;
   }

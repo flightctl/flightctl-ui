@@ -205,7 +205,10 @@ export const useDeviceConsoleLogs = ({ deviceId }: UseDeviceConsoleLogsArgs): Co
     [resetSession],
   );
 
-  const closeSession = React.useCallback(() => resetSession({ forceClose: true }), [resetSession]);
+  const closeSession = React.useCallback(
+    () => resetSession({ forceClose: true, abortMessage: SEARCH_CANCELLED_MESSAGE }),
+    [resetSession],
+  );
 
   const stopLiveStream = React.useCallback(() => {
     if (!isStreamingRef.current) {

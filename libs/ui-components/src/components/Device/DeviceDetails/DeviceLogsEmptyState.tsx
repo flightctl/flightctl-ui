@@ -187,7 +187,7 @@ export const DeviceLogsTruncatedBanner = ({ lineCount }: { lineCount: number }) 
     { lineCount },
   );
   return (
-    <Banner color="blue" screenReaderText={text}>
+    <Banner color="blue" screenReaderText={text} aria-live="polite">
       {text}
     </Banner>
   );

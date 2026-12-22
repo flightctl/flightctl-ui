@@ -173,6 +173,17 @@ describe('readDeviceLogStream', () => {
     expect(outcome.kind).toBe('failed');
   });
 
+  it.each([
+    ['a non-string content', '{"content":123}\n'],
+    ['a non-boolean truncated flag', '{"content":"shown\\n","truncated":"yes"}\n'],
+    ['a terminal record with a non-string message', '{"status":{"code":502,"message":{"bad":true}}}\n'],
+    ['a terminal record with a non-number code', '{"status":{"code":"502","message":"failure"}}\n'],
+  ])('When a record carries %s, it should report a failure rather than pass it to the view', async (_name, body) => {
+    const { outcome } = await collect(textStream(body));
+
+    expect(outcome.kind).toBe('failed');
+  });
+
   it('When the reader is aborted, it should report the abort rather than a failure', async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {

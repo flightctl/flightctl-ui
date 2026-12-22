@@ -222,14 +222,33 @@ export const getDeviceLogFailureErrorType = (failure: DeviceLogFailure): DeviceL
   }
 };
 
-const isStatusBody = (parsed: unknown): parsed is Partial<Status> =>
-  typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed);
+/**
+ * Narrows to a `Partial<Status>` only when every present field carries the wire type. A body
+ * whose `message` is an object or whose `code` is a string is not a usable Status, so callers
+ * fall back to the HTTP status line instead of rendering malformed error details.
+ */
+export const isPartialStatus = (value: unknown): value is Partial<Status> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const { code, message, reason } = value as Record<string, unknown>;
+  if (code !== undefined && typeof code !== 'number') {
+    return false;
+  }
+  if (message !== undefined && typeof message !== 'string') {
+    return false;
+  }
+  if (reason !== undefined && typeof reason !== 'string') {
+    return false;
+  }
+  return true;
+};
 
 /** Reads a `Status` out of an error body, tolerating a body that is not one. */
 export const parseDeviceLogStatusBody = (body: string): Partial<Status> | undefined => {
   try {
     const parsed: unknown = JSON.parse(body);
-    return isStatusBody(parsed) ? parsed : undefined;
+    return isPartialStatus(parsed) ? parsed : undefined;
   } catch {
     return undefined;
   }
