@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Badge } from '@patternfly/react-core';
+import { Badge, TabsContext } from '@patternfly/react-core';
 
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePendingEnrollmentRequestsCount } from '../../hooks/usePendingEnrollmentRequestsCount';
@@ -8,6 +8,13 @@ import WithTooltip from '../common/WithTooltip';
 const PendingEnrollmentRequestsBadge = () => {
   const { t } = useTranslation();
   const [count] = usePendingEnrollmentRequestsCount();
+  // Tabs measure the current tab's underline only when the active tab changes. The badge appears once the
+  // count loads, so the underline must be measured again. Outside of tabs, this is a no-op.
+  const { setAccentStyles } = React.useContext(TabsContext);
+  React.useEffect(() => {
+    setAccentStyles?.();
+  }, [count, setAccentStyles]);
+
   if (count === 0) {
     return null;
   }

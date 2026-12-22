@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseEnrollmentRequestCertificate, setEnrollmentRequestCertificateInParams } from './enrollmentRequestFilters';
+import {
+  getParamsWithDefaultEnrollmentRequestStatuses,
+  parseEnrollmentRequestCertificate,
+  setEnrollmentRequestCertificateInParams,
+} from './enrollmentRequestFilters';
 
 describe('enrollment request certificate filter', () => {
   it('reads a valid certificate name from the URL', () => {
@@ -26,5 +30,26 @@ describe('enrollment request certificate filter', () => {
 
   it('does not set an invalid value', () => {
     expect(setEnrollmentRequestCertificateInParams(new URLSearchParams(), 'bad value').has('credential')).toBe(false);
+  });
+});
+
+describe('default enrollment request status filter', () => {
+  it('selects "Needs review" when the URL has no status filter, keeping the other params', () => {
+    const params = getParamsWithDefaultEnrollmentRequestStatuses(new URLSearchParams('credential=cert-1'));
+    expect(params?.getAll('erSt')).toEqual(['Pending']);
+    expect(params?.get('credential')).toBe('cert-1');
+  });
+
+  it('ignores invalid statuses in the URL', () => {
+    expect(getParamsWithDefaultEnrollmentRequestStatuses(new URLSearchParams('erSt=Unknown'))?.getAll('erSt')).toEqual([
+      'Pending',
+    ]);
+  });
+
+  it('respects the status filter from the URL, such as a bookmarked link', () => {
+    expect(
+      getParamsWithDefaultEnrollmentRequestStatuses(new URLSearchParams('erSt=Approved&erSt=Denied')),
+    ).toBeUndefined();
+    expect(getParamsWithDefaultEnrollmentRequestStatuses(new URLSearchParams('erSt=Pending'))).toBeUndefined();
   });
 });

@@ -27,6 +27,8 @@ import TablePagination from '../Table/TablePagination';
 import { EnrollmentRequestStatus, getApprovalStatus } from '../../utils/status/enrollmentRequest';
 import { isNotFoundError } from '../../utils/error';
 import {
+  DEFAULT_ENROLLMENT_REQUEST_STATUSES,
+  getParamsWithDefaultEnrollmentRequestStatuses,
   parseEnrollmentRequestCertificate,
   parseEnrollmentRequestStatuses,
   setEnrollmentRequestCertificateInParams,
@@ -93,7 +95,26 @@ const EnrollmentRequestList = ({ refetchDevices }: EnrollmentRequestListProps) =
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [search, setSearch] = React.useState<string>('');
-  const selectedStatuses = React.useMemo(() => parseEnrollmentRequestStatuses(searchParams), [searchParams]);
+  // When the list opens without a status filter in the URL, it shows the requests that need review.
+  // A status filter in the URL, such as from a bookmark, is respected. Until the default is in the URL,
+  // it is used directly, so that other requests are not fetched and shown first.
+  const isApplyingDefaultStatusesRef = React.useRef(true);
+  const selectedStatuses = React.useMemo(() => {
+    const statuses = parseEnrollmentRequestStatuses(searchParams);
+    return isApplyingDefaultStatusesRef.current && statuses.length === 0
+      ? DEFAULT_ENROLLMENT_REQUEST_STATUSES
+      : statuses;
+  }, [searchParams]);
+  React.useEffect(() => {
+    if (!isApplyingDefaultStatusesRef.current) {
+      return;
+    }
+    isApplyingDefaultStatusesRef.current = false;
+    const paramsWithDefault = getParamsWithDefaultEnrollmentRequestStatuses(searchParams);
+    if (paramsWithDefault) {
+      setSearchParams(paramsWithDefault, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const setSelectedStatuses = React.useCallback(
     (statuses: EnrollmentRequestStatus[] | ((current: EnrollmentRequestStatus[]) => EnrollmentRequestStatus[])) => {

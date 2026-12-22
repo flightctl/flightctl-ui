@@ -4,6 +4,7 @@ import { Tab, TabTitleText, Tabs } from '@patternfly/react-core';
 import { useAppContext } from '../../../hooks/useAppContext';
 import { ROUTE } from '../../../hooks/useNavigate';
 import { useTranslation } from '../../../hooks/useTranslation';
+import PendingEnrollmentRequestsBadge from '../../EnrollmentRequest/PendingEnrollmentRequestsBadge';
 
 import './DevicesTopTabs.css';
 
@@ -52,7 +53,16 @@ const DevicesTopTabs = ({ activeTab, children, canAccessOnboarding, onboardingHr
         {activeTab === 'your-devices' ? children : null}
       </Tab>
       {canAccessOnboarding && (
-        <Tab eventKey="onboarding" href={onboardingHref} title={<TabTitleText>{t('Device onboarding')}</TabTitleText>}>
+        <Tab
+          eventKey="onboarding"
+          href={onboardingHref}
+          title={
+            <TabTitleText>
+              {t('Device onboarding')}
+              <PendingEnrollmentRequestsBadge />
+            </TabTitleText>
+          }
+        >
           {activeTab === 'onboarding' ? children : null}
         </Tab>
       )}

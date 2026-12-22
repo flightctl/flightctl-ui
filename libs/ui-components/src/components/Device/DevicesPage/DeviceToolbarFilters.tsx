@@ -41,6 +41,7 @@ import {
   getDeviceFilterLabel,
   isValidCveIdFilterValue,
 } from '../../../utils/status/devices';
+import DeviceCertificateFilter from './DeviceCertificateFilter';
 
 import './DeviceToolbarFilters.css';
 
@@ -351,21 +352,35 @@ const DeviceToolbarFilter = ({
     [setTextFilter, t],
   );
 
-  const urlValueForTextMode =
-    selectedSearchType !== FilterSearchParams.Label ? textFilters[selectedSearchType] : undefined;
+  // The certificate is picked from a list, not typed, so it has no free text
+  const isCertificateMode = selectedSearchType === FilterSearchParams.EnrollmentCertificate;
+  const isTextMode = selectedSearchType !== FilterSearchParams.Label && !isCertificateMode;
+  const urlValueForTextMode = isTextMode ? textFilters[selectedSearchType as DeviceTextFilterKey] : undefined;
+  const certificateFilter = textFilters[FilterSearchParams.EnrollmentCertificate];
+
+  // A new certificate filter, for example from a link on the certificate details, shows the certificate picker.
+  // Other filter changes keep the search type the user selected.
+  const prevCertificateFilterRef = React.useRef<string>();
+  React.useEffect(() => {
+    if (setTextFilter && certificateFilter && certificateFilter !== prevCertificateFilterRef.current) {
+      setSelectedSearchType(FilterSearchParams.EnrollmentCertificate);
+      setFreeTextFilterError(undefined);
+    }
+    prevCertificateFilterRef.current = certificateFilter;
+  }, [certificateFilter, setTextFilter]);
 
   React.useEffect(() => {
-    if (!setTextFilter || selectedSearchType === FilterSearchParams.Label) {
+    if (!setTextFilter || !isTextMode) {
       return undefined;
     }
-    debouncedSetTextFilter(selectedSearchType, typingText);
+    debouncedSetTextFilter(selectedSearchType as DeviceTextFilterKey, typingText);
     return () => {
       debouncedSetTextFilter.cancel();
     };
-  }, [typingText, selectedSearchType, setTextFilter, debouncedSetTextFilter]);
+  }, [typingText, selectedSearchType, isTextMode, setTextFilter, debouncedSetTextFilter]);
 
   React.useEffect(() => {
-    if (selectedSearchType === FilterSearchParams.Label) {
+    if (!isTextMode) {
       return;
     }
     if (!urlValueForTextMode && typingText) {
@@ -386,7 +401,8 @@ const DeviceToolbarFilter = ({
     const sel = selection as DeviceFilterTypes;
     setSelectedSearchType(sel);
     setIsSearchTypeExpanded(false);
-    if (sel === FilterSearchParams.Label) {
+    setFreeTextFilterError(undefined);
+    if (sel === FilterSearchParams.Label || sel === FilterSearchParams.EnrollmentCertificate) {
       setTypingText('');
     } else {
       setTypingText(textFilters[sel] ?? '');
@@ -454,7 +470,13 @@ const DeviceToolbarFilter = ({
             )}
           </FlexItem>
           <FlexItem>
-            {setTextFilter && selectedSearchType !== FilterSearchParams.Label ? (
+            {setTextFilter && isCertificateMode ? (
+              <DeviceCertificateFilter
+                value={certificateFilter}
+                onSelect={(name) => setTextFilter(FilterSearchParams.EnrollmentCertificate, name)}
+                onError={setFreeTextFilterError}
+              />
+            ) : setTextFilter && isTextMode ? (
               <TableTextSearch value={typingText} setValue={setTypingText} />
             ) : (
               <LabelFleetSelector
