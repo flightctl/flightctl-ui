@@ -51,6 +51,10 @@ const excludedKnownProps = [
   'attestation', // In Phase1 this includes only the raw data, without a report of success or failure.
   // exclude all fields reported as part of the capabilities section
   'deltaEligible',
+  'oneTimeWindowsEligible',
+  'deviceLogsSupported',
+  'configResourcesSupported',
+  'rebootDirectionSupported',
   'bootcVersion',
   'ociDeltaVersion',
   'kvm',

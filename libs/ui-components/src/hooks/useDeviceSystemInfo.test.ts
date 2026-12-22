@@ -24,21 +24,20 @@ const getEntries = (systemInfo: DeviceSystemInfo, statuses?: Parameters<typeof g
 const findEntry = (entries: SystemInfoEntry[], key: string) => entries.find((entry) => entry.key === key);
 
 describe('useDeviceSystemInfo', () => {
-  it('displays true boolean capabilities as "Yes"', () => {
-    const entries = getEntries(withSystemInfo({ oneTimeWindowsEligible: true, deviceLogsSupported: true }));
-    expect(findEntry(entries, 'oneTimeWindowsEligible')?.value).toBe('Yes');
-    expect(findEntry(entries, 'deviceLogsSupported')?.value).toBe('Yes');
+  // Boolean fields that are not displayed in the "Device features" section
+  it('displays true boolean values as "Yes"', () => {
+    const entries = getEntries(withSystemInfo({ newFeatureSupported: true }));
+    expect(findEntry(entries, 'newFeatureSupported')?.value).toBe('Yes');
   });
 
-  it('displays false boolean capabilities as "No" instead of omitting them', () => {
-    const entries = getEntries(withSystemInfo({ configResourcesSupported: false, rebootDirectionSupported: false }));
-    expect(findEntry(entries, 'configResourcesSupported')?.value).toBe('No');
-    expect(findEntry(entries, 'rebootDirectionSupported')?.value).toBe('No');
+  it('displays false boolean values as "No" instead of omitting them', () => {
+    const entries = getEntries(withSystemInfo({ newFeatureSupported: false }));
+    expect(findEntry(entries, 'newFeatureSupported')?.value).toBe('No');
   });
 
-  it('uses a readable title for boolean capabilities', () => {
-    const entries = getEntries(withSystemInfo({ oneTimeWindowsEligible: true }));
-    expect(findEntry(entries, 'oneTimeWindowsEligible')?.title).toBe('One time windows eligible');
+  it('uses a readable title for boolean values', () => {
+    const entries = getEntries(withSystemInfo({ newFeatureSupported: true }));
+    expect(findEntry(entries, 'newFeatureSupported')?.title).toBe('New feature supported');
   });
 
   it('keeps string values unchanged', () => {
@@ -48,9 +47,9 @@ describe('useDeviceSystemInfo', () => {
   });
 
   it('skips fields without a value and without a reported status', () => {
-    const entries = getEntries(withSystemInfo({ hostname: '', oneTimeWindowsEligible: undefined }));
+    const entries = getEntries(withSystemInfo({ hostname: '', newFeatureSupported: undefined }));
     expect(findEntry(entries, 'hostname')).toBeUndefined();
-    expect(findEntry(entries, 'oneTimeWindowsEligible')).toBeUndefined();
+    expect(findEntry(entries, 'newFeatureSupported')).toBeUndefined();
   });
 
   it('includes fields without a value when they have a reported status', () => {
@@ -69,8 +68,16 @@ describe('useDeviceSystemInfo', () => {
     expect(hostname?.value).toBeUndefined();
   });
 
-  it('does not display capabilities that are shown in the capabilities section', () => {
-    const entries = getEntries(withSystemInfo({ deltaEligible: false }));
-    expect(findEntry(entries, 'deltaEligible')).toBeUndefined();
+  it.each([
+    'deltaEligible',
+    'oneTimeWindowsEligible',
+    'deviceLogsSupported',
+    'configResourcesSupported',
+    'rebootDirectionSupported',
+  ])('does not display "%s", which is shown in the "Device features" section', (capability) => {
+    const trueEntries = getEntries(withSystemInfo({ [capability]: true }));
+    const falseEntries = getEntries(withSystemInfo({ [capability]: false }));
+    expect(findEntry(trueEntries, capability)).toBeUndefined();
+    expect(findEntry(falseEntries, capability)).toBeUndefined();
   });
 });
