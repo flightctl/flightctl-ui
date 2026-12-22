@@ -240,6 +240,14 @@ describe('toDeviceLogSinceTime / toDeviceLogUntilTime', () => {
     expect(toDeviceLogSinceTime(value)).toBeUndefined();
     expect(toDeviceLogUntilTime(value)).toBeUndefined();
   });
+
+  it.each(['2026-02-31', '2026-04-31', '2026-13-45', '2026-00-10'])(
+    'When the day is %s, it should state no bound rather than shift or drop it silently',
+    (value) => {
+      expect(toDeviceLogSinceTime(value)).toBeUndefined();
+      expect(toDeviceLogUntilTime(value)).toBeUndefined();
+    },
+  );
 });
 
 describe('toDeviceLogHttpFailure', () => {

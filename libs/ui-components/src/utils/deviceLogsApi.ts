@@ -87,14 +87,23 @@ const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Converts a `YYYY-MM-DD` calendar date from the time range picker into the RFC 3339 instant the
  * API expects. The picker shows and bounds calendar days in the browser's zone, so the day is
- * anchored in that same zone. Returns undefined for anything that is not a calendar date.
+ * anchored in that same zone. Returns undefined for anything that is not a real calendar day:
+ * the pattern rules out other shapes, and the round-trip check rejects days the Date parser
+ * would otherwise normalize into a neighbouring day (e.g. 2026-02-31 rolling into March).
  */
 const calendarDateToInstant = (date: string, dayTime: string): string | undefined => {
   if (!CALENDAR_DATE_PATTERN.test(date)) {
     return undefined;
   }
   const parsed = new Date(`${date}T${dayTime}`);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  if (Number.isNaN(parsed.getTime())) {
+    return undefined;
+  }
+  const [year, month, day] = date.split('-').map(Number);
+  if (parsed.getFullYear() !== year || parsed.getMonth() + 1 !== month || parsed.getDate() !== day) {
+    return undefined;
+  }
+  return parsed.toISOString();
 };
 
 /** Inclusive lower bound: the first instant of the selected day. */

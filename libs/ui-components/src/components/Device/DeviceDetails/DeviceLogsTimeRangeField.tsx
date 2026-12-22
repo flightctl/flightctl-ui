@@ -84,6 +84,7 @@ const DeviceLogsCustomDateInput = ({
           placeholder={t('Select a date')}
           value={value}
           onChange={(_event, nextValue) => onChange(nextValue)}
+          readOnly
         />
       </InputGroupItem>
       <InputGroupItem>
