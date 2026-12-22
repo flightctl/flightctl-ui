@@ -7,7 +7,7 @@ import type { DeviceGpu } from './DeviceGpu';
 import type { DeviceKvm } from './DeviceKvm';
 import type { OsModeType } from './OsModeType';
 /**
- * System information collected from the device.
+ * System information collected from the device. Capability fields require a server-first rollout: a server that does not recognize a field rejects the status update.
  */
 export type DeviceSystemInfo = {
   /**
@@ -43,11 +43,11 @@ export type DeviceSystemInfo = {
    */
   deviceLogsSupported?: boolean;
   /**
-   * Whether the agent distinguishes a forward update reboot from a rollback reboot in the Updating condition reason. Only true confirms that Reason=Rebooting is a forward update; older agents omit the field. Deploy servers that recognize this field before deploying agents that report it.
+   * Whether the agent distinguishes a forward update reboot from a rollback reboot in the Updating condition reason. Only true confirms that Reason=Rebooting is a forward update; older agents omit the field.
    */
   rebootDirectionSupported?: boolean;
   /**
-   * Whether this device can consume schedules containing one-time maintenance windows. Omitted when the agent does not report the capability.
+   * Whether this device can consume schedules containing one-time maintenance windows, including per-window time zone overrides. Omitted when the agent does not report the capability.
    */
   oneTimeWindowsEligible?: boolean;
   /**

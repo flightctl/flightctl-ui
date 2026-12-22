@@ -51,6 +51,10 @@ const excludedKnownProps = [
   'attestation', // In Phase1 this includes only the raw data, without a report of success or failure.
   // exclude all fields reported as part of the capabilities section
   'deltaEligible',
+  'oneTimeWindowsEligible',
+  'deviceLogsSupported',
+  'configResourcesSupported',
+  'rebootDirectionSupported',
   'bootcVersion',
   'ociDeltaVersion',
   'kvm',
@@ -117,13 +121,21 @@ const addEntry = (result: SystemInfoSplitResult, entry: SystemInfoEntry, totalLe
   }
 };
 
+// Values are typed as strings, but named properties may have other types (e.g. boolean capabilities).
+// Only undefined, null and empty strings are considered as missing values. Boolean "false" is a valid value.
+const hasValue = (value: unknown) => value !== undefined && value !== null && value !== '';
+
+// Converts the reported value into a displayable string.
 // Guard against newly added fields that are object-like values.
 // The field should either be excluded, or displayed to a separate section with more advanced display logic.
-const getDisplayValue = (value: string | undefined) => {
+const getDisplayValue = (t: TFunction, value: unknown): string | undefined => {
+  if (typeof value === 'boolean') {
+    return value ? t('Yes') : t('No');
+  }
   if (typeof value === 'object' && value !== null) {
     return 'N/A';
   }
-  return value;
+  return value as string | undefined;
 };
 
 const buildSystemInfoList = (
@@ -147,7 +159,7 @@ const buildSystemInfoList = (
 
   // Add the known fields first, in their desired order of appearance
   systemInfoKnownKeys
-    .filter((infoKey) => systemInfo[infoKey] || !!infoStatus?.[infoKey])
+    .filter((infoKey) => hasValue(systemInfo[infoKey]) || !!infoStatus?.[infoKey])
     .forEach((infoKey) => {
       includedKeys.add(infoKey);
       addEntry(
@@ -155,7 +167,7 @@ const buildSystemInfoList = (
         {
           key: infoKey,
           title: propNameToTitle(infoKey),
-          value: systemInfo[infoKey],
+          value: getDisplayValue(t, systemInfo[infoKey]),
           reporting: toReporting(infoStatus?.[infoKey], t),
         },
         totalLen,
@@ -170,7 +182,7 @@ const buildSystemInfoList = (
     }
     const value = systemInfo[infoKey];
     const itemStatus = infoStatus?.[infoKey];
-    if (!value && !itemStatus) {
+    if (!hasValue(value) && !itemStatus) {
       return;
     }
     includedKeys.add(infoKey);
@@ -179,7 +191,7 @@ const buildSystemInfoList = (
       {
         key: infoKey,
         title: propNameToTitle(infoKey),
-        value: getDisplayValue(value),
+        value: getDisplayValue(t, value),
         reporting: toReporting(infoStatus?.[infoKey], t),
       },
       totalLen,
@@ -198,7 +210,7 @@ const buildSystemInfoList = (
       {
         key: infoKey,
         title: propNameToTitle(infoKey),
-        value: getDisplayValue(systemInfo[infoKey]),
+        value: getDisplayValue(t, systemInfo[infoKey]),
         reporting: toReporting(infoStatus?.[infoKey], t),
       },
       totalLen,
