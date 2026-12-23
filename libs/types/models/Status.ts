@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { ApiVersion } from './ApiVersion';
+import type { StatusDetails } from './StatusDetails';
 /**
  * Status is a return value for calls that don't return other objects.
  */
@@ -28,5 +29,6 @@ export type Status = {
    * Status of the operation. One of: "Success" or "Failure". More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status.
    */
   status: string;
+  details?: StatusDetails;
 };
 
