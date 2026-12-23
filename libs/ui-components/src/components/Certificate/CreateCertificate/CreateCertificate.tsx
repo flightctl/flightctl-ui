@@ -71,11 +71,14 @@ const CreateCertificateForm = ({ creation, isSupported }: CreateCertificateFormP
     .filter(Boolean)
     .join(' ');
 
+  const createButtonRef = React.useRef<HTMLButtonElement>(null);
   const createButton = (
     <Button
+      ref={createButtonRef}
       variant="primary"
       onClick={() => void submitForm()}
-      isDisabled={!canCreate}
+      // aria-disabled keeps the button hoverable so its tooltip can show
+      isAriaDisabled={!canCreate}
       isLoading={phase === 'creating'}
       data-testid="certificate-create-submit"
     >
@@ -207,12 +210,10 @@ const CreateCertificateForm = ({ creation, isSupported }: CreateCertificateFormP
         </>
       ) : (
         <ActionGroup>
-          {canCreate ? (
-            createButton
-          ) : (
-            <Tooltip content={remainingSteps || t('Creating the certificate')}>
-              <span tabIndex={0}>{createButton}</span>
-            </Tooltip>
+          {createButton}
+          {/* triggerRef keeps the button a direct child of the actions, so it gets their spacing and is not clipped */}
+          {!canCreate && (
+            <Tooltip triggerRef={createButtonRef} content={remainingSteps || t('Creating the certificate')} />
           )}
           {phase !== 'creating' && (
             <Button variant="link" onClick={() => navigate(ROUTE.CERTIFICATES)}>
