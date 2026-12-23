@@ -27,6 +27,10 @@ import type { SystemdUnitStatus } from './SystemdUnitStatus';
  */
 export type DeviceStatus = {
   /**
+   * Monotonic agent-owned version of the device status. The agent increments it for every status write, and the service rejects a write whose version is not greater than the stored one. Agents that predate the field omit it.
+   */
+  agentStatusVersion?: number;
+  /**
    * Conditions represent the observations of a the current state of a device.
    */
   conditions: Array<Condition>;

@@ -10,10 +10,6 @@ import type { FirmwareSupportStatus } from './FirmwareSupportStatus';
  */
 export type FirmwareStatus = {
   /**
-   * Durable sequence for ordering firmware reports across boots. Required on full firmware status writes. Older stored statuses may omit it.
-   */
-  reportSequence?: number;
-  /**
    * Diagnostic monotonic nanoseconds since boot when the observation was collected.
    */
   observedBootTimeNs?: number;
