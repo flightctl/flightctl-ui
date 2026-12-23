@@ -22,7 +22,7 @@ describe('approval policy wizard utils', () => {
   it('builds empty initial values for a new policy', () => {
     expect(getInitialValues()).toEqual({
       name: '',
-      enabled: true,
+      enabled: false,
       certificateName: '',
       requireTPMVerification: false,
       matchExpression: '',

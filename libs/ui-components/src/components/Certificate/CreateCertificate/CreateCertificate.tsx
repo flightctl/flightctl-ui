@@ -75,7 +75,8 @@ const CreateCertificateForm = ({ creation, isSupported }: CreateCertificateFormP
     <Button
       variant="primary"
       onClick={() => void submitForm()}
-      isDisabled={!canCreate}
+      // aria-disabled keeps the button hoverable for the tooltip without a wrapper element
+      isAriaDisabled={!canCreate}
       isLoading={phase === 'creating'}
       data-testid="certificate-create-submit"
     >
@@ -210,9 +211,7 @@ const CreateCertificateForm = ({ creation, isSupported }: CreateCertificateFormP
           {canCreate ? (
             createButton
           ) : (
-            <Tooltip content={remainingSteps || t('Creating the certificate')}>
-              <span tabIndex={0}>{createButton}</span>
-            </Tooltip>
+            <Tooltip content={remainingSteps || t('Creating the certificate')}>{createButton}</Tooltip>
           )}
           {phase !== 'creating' && (
             <Button variant="link" onClick={() => navigate(ROUTE.CERTIFICATES)}>
