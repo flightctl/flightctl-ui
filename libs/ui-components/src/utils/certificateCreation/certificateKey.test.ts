@@ -6,7 +6,6 @@ import {
   createCertificateRequestPem,
   generateCertificateKey,
   isCertificateKeyGenerationSupported,
-  toPem,
 } from './certificateKey';
 
 /** Generates a key and its CSR, the way the page does. */
@@ -26,17 +25,13 @@ describe('certificate key and CSR', () => {
     expect(isCertificateKeyGenerationSupported()).toBe(true);
   });
 
-  it('wraps DER in PEM with 64 character lines', () => {
-    const pem = toPem(new Uint8Array(100).fill(1).buffer, 'TEST');
-    const lines = pem.trimEnd().split('\n');
-    expect(lines[0]).toBe('-----BEGIN TEST-----');
-    expect(lines[lines.length - 1]).toBe('-----END TEST-----');
-    expect(lines.slice(1, -1).every((line) => line.length <= 64)).toBe(true);
-  });
-
   it('generates a valid, self-signed PKCS#10 CSR with an ECDSA P-256 key', async () => {
     const { csrPem } = await generateKeyAndCsr('my-certificate');
     expect(csrPem.startsWith('-----BEGIN CERTIFICATE REQUEST-----\n')).toBe(true);
+
+    const pemLines = csrPem.trimEnd().split('\n');
+    expect(pemLines[pemLines.length - 1]).toBe('-----END CERTIFICATE REQUEST-----');
+    expect(pemLines.slice(1, -1).every((line) => line.length <= 64)).toBe(true);
 
     const asn1 = fromBER(pemToBuffer(csrPem));
     expect(asn1.offset).not.toBe(-1);

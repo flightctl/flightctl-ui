@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import yaml from 'js-yaml';
 import { ApiVersion, type CertificateSigningRequest, type EnrollmentConfig } from '@flightctl/types';
 
-import { PRIVATE_KEY_PLACEHOLDER, buildAgentConfigTemplate, getPublicCertificatePem } from './enrollmentConfigTemplate';
+import { buildAgentConfigTemplate, getPublicCertificatePem } from './enrollmentConfigTemplate';
 
 const config = {
   'enrollment-service': {
@@ -17,7 +17,7 @@ describe('buildAgentConfigTemplate', () => {
     const parsed = yaml.load(buildAgentConfigTemplate(config)) as EnrollmentConfig;
     const service = parsed['enrollment-service'];
     expect(service.authentication['client-certificate-data']).toBe('Y2VydA==');
-    expect(service.authentication['client-key-data']).toBe(PRIVATE_KEY_PLACEHOLDER);
+    expect(service.authentication['client-key-data']).toBe('<REPLACE_WITH_BASE64_ENCODED_PRIVATE_KEY>');
     expect(service.service.server).toBe('https://agent-api.example.com');
   });
 });

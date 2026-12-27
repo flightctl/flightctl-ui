@@ -55,9 +55,9 @@ describe('approval policy wizard utils', () => {
   describe('approval limit and window', () => {
     it('omits both fields when empty (unlimited, no window)', () => {
       const { spec } = getPolicyResource(getInitialValues(policy));
-      expect(spec).not.toHaveProperty('approvalLimit', 0);
-      expect(spec.approvalLimit).toBeUndefined();
-      expect(spec.autoApprovalWindowDays).toBeUndefined();
+      const serialized = JSON.parse(JSON.stringify(spec)) as Record<string, unknown>;
+      expect(serialized).not.toHaveProperty('approvalLimit');
+      expect(serialized).not.toHaveProperty('autoApprovalWindowDays');
     });
 
     it('keeps a limit of zero, which blocks approvals', () => {
@@ -120,6 +120,7 @@ describe('approval policy wizard utils', () => {
       ...getInitialValues(policy),
       enabled: false,
       certificateName: 'other-cert',
+      requireTPMVerification: true,
       matchExpression: ' false ',
       deviceLabels: [{ key: 'site', value: 'b' }],
       allowedIncomingLabels: [],
@@ -127,6 +128,7 @@ describe('approval policy wizard utils', () => {
     expect(getPolicyPatches(policy, values)).toEqual([
       { op: 'test', path: '/metadata/resourceVersion', value: '7' },
       { op: 'add', path: '/spec/enabled', value: false },
+      { op: 'add', path: '/spec/requireTPMVerification', value: true },
       { op: 'replace', path: '/spec/matchExpression', value: 'false' },
       { op: 'replace', path: '/spec/deviceLabels', value: { site: 'b' } },
       { op: 'replace', path: '/spec/allowedIncomingLabels', value: [] },
