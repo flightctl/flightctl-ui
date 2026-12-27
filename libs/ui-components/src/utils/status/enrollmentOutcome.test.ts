@@ -107,11 +107,21 @@ describe('getOutcomeText', () => {
     expect(getOutcomeText(t, er)).toBe('Approved automatically by policy edge-sites');
   });
 
+  it('does not require a policy name for automatic approval', () => {
+    const er = buildEr([condition(ConditionType.EnrollmentRequestApproved, 'AutomaticallyApproved')]);
+    expect(getOutcomeText(t, er)).toBe('Approved automatically');
+  });
+
   it('names the approver for manual approval', () => {
     const er = buildEr([condition(ConditionType.EnrollmentRequestApproved, 'ManuallyApproved')], {
       approval: { approved: true, approvedBy: 'alice', approvedAt: '2026-12-01T00:00:00Z' },
     });
     expect(getOutcomeText(t, er)).toBe('Approved manually by alice');
+  });
+
+  it('does not require an approver for manual approval', () => {
+    const er = buildEr([condition(ConditionType.EnrollmentRequestApproved, 'ManuallyApproved')]);
+    expect(getOutcomeText(t, er)).toBe('Approved manually');
   });
 
   it('shows the pending reason, or a generic label without one', () => {
@@ -151,6 +161,12 @@ describe('manual rejection', () => {
     );
     expect(getOutcomeText(t, overridden)).toBe('Approved manually by bob, after it was rejected');
     expect(getRejection(overridden)).toEqual(rejection);
+
+    const withoutApprover = buildEr(
+      [condition(ConditionType.EnrollmentRequestApproved, 'ManuallyApproved', ConditionStatus.ConditionStatusTrue)],
+      { rejection },
+    );
+    expect(getOutcomeText(t, withoutApprover)).toBe('Approved manually, after it was rejected');
   });
 
   it('keeps the plain wording for requests that were never rejected', () => {
@@ -167,8 +183,12 @@ describe('getDecisionLabel', () => {
     ['NoMatchingPolicy', 'No matching policy'],
     ['PolicyApprovalLimitReached', 'Approval limit reached'],
     ['PolicyApprovalWindowExpired', 'Approval window closed'],
+    ['CredentialIssuanceTimeUnavailable', 'Approval window unavailable'],
+    ['PolicyAccountingUnavailable', 'Approval usage unavailable'],
     ['TPMVerificationRequired', 'TPM verification required'],
     ['AmbiguousPolicyMatch', 'Multiple policies passed'],
+    ['PolicyCandidateLimitExceeded', 'Too many policies'],
+    ['PolicyEvaluationFailed', 'Policy evaluation failed'],
     ['SomethingNew', 'Needs review'],
   ])('uses a short label for the pending reason %s', (reason, expected) => {
     expect(getDecisionLabel(t, pending(reason))).toBe(expected);

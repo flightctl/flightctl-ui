@@ -35,11 +35,26 @@ describe('approval policy validation schema', () => {
     ['certificateName', { certificateName: '' }],
     ['matchExpression', { matchExpression: '   ' }],
     ['name', { name: 'Not Valid!' }],
+    ['deviceLabels', { deviceLabels: [{ key: 'bad key', value: 'value' }] }],
     ['allowedIncomingLabels', { allowedIncomingLabels: ['ok', 'bad key'] }],
     ['allowedIncomingLabels', { allowedIncomingLabels: ['dup', 'dup'] }],
     ['allowedIncomingLabels', { allowedIncomingLabels: ['a'.repeat(64)] }],
     ['allowedIncomingLabels', { allowedIncomingLabels: ['key=value'] }],
+    ['approvalLimit', { approvalLimit: -1 }],
+    ['approvalLimit', { approvalLimit: 1.5 }],
+    ['autoApprovalWindowDays', { autoApprovalWindowDays: 0 }],
+    ['autoApprovalWindowDays', { autoApprovalWindowDays: -1 }],
+    ['autoApprovalWindowDays', { autoApprovalWindowDays: 1.5 }],
+    ['autoApprovalWindowDays', { autoApprovalWindowDays: 106752 }],
   ])('rejects invalid %s', async (_field, override) => {
     await expect(schema.isValid({ ...validValues, ...override })).resolves.toBe(false);
+  });
+
+  it('accepts empty optional fields, a zero approval limit, and the window boundaries', async () => {
+    await expect(schema.isValid({ ...validValues, approvalLimit: '', autoApprovalWindowDays: '' })).resolves.toBe(true);
+    await expect(schema.isValid({ ...validValues, approvalLimit: 0, autoApprovalWindowDays: 1 })).resolves.toBe(true);
+    await expect(schema.isValid({ ...validValues, approvalLimit: 25, autoApprovalWindowDays: 106751 })).resolves.toBe(
+      true,
+    );
   });
 });

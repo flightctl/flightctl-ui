@@ -220,20 +220,25 @@ describe('getCertificateExpiryText', () => {
 });
 
 describe('getCertificateStatusItems', () => {
-  it('includes Active and Expired labels', () => {
-    const items = getCertificateStatusItems(t);
-    expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Active)?.label).toBe('Active');
-    expect(items.find((item) => item.id === CertificateSigningRequestDisplayStatus.Expired)?.level).toBe('warning');
+  it('maps every display status to its label and level', () => {
+    expect(getCertificateStatusItems(t)).toEqual([
+      { id: CertificateSigningRequestDisplayStatus.Active, label: 'Active', level: 'success' },
+      { id: CertificateSigningRequestDisplayStatus.Expired, label: 'Expired', level: 'warning' },
+      { id: CertificateSigningRequestDisplayStatus.Revoked, label: 'Revoked', level: 'danger' },
+      { id: CertificateSigningRequestDisplayStatus.Denied, label: 'Denied', level: 'danger' },
+      { id: CertificateSigningRequestDisplayStatus.Failed, label: 'Failed', level: 'danger' },
+      { id: CertificateSigningRequestDisplayStatus.Unknown, label: 'Unknown', level: 'unknown' },
+    ]);
   });
 });
 
 describe('getIssuanceWindowEnd', () => {
-  const csr = (issuedAt?: string) =>
+  const csr = (issuedAt?: string, expirationSeconds = 86400 * 365) =>
     ({
       apiVersion: ApiVersion.ApiVersionV1beta1,
       kind: 'CertificateSigningRequest',
       metadata: { name: 'cert' },
-      spec: { request: '', signerName: 'flightctl.io/enrollment', expirationSeconds: 86400 * 365 },
+      spec: { request: '', signerName: 'flightctl.io/enrollment', expirationSeconds },
       status: issuedAt ? { issuedAt } : undefined,
     }) as CertificateSigningRequest;
 
@@ -242,8 +247,10 @@ describe('getIssuanceWindowEnd', () => {
   });
 
   it('is independent from the certificate expiry', () => {
-    const expiry = getDerivedExpiry(csr('2026-01-01T00:00:00Z'));
-    expect(getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z'), 30)?.getTime()).not.toBe(expiry?.getTime());
+    const shortLived = getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z', 86400), 30);
+    const longLived = getIssuanceWindowEnd(csr('2026-01-01T00:00:00Z', 10 * 86400), 30);
+    expect(shortLived?.toISOString()).toBe('2026-01-31T00:00:00.000Z');
+    expect(longLived).toEqual(shortLived);
   });
 
   it('is undefined without a window or an issuance time', () => {

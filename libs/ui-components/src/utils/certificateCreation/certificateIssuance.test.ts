@@ -15,7 +15,6 @@ import {
   type IssuanceApi,
   buildAgentConfigYaml,
   createCertificateSigningRequest,
-  getCsrResource,
   getEnrollmentConfig,
   waitForCertificate,
 } from './certificateIssuance';
@@ -76,9 +75,21 @@ const config: EnrollmentConfig = {
   },
 };
 
-describe('getCsrResource', () => {
-  it('asks the enrollment signer for a client certificate', () => {
-    const resource = getCsrResource('my-key', 'CSR PEM', 3600);
+describe('CSR resource', () => {
+  it('submits the CSR to the enrollment signer for a client certificate', async () => {
+    const post = vi.fn().mockResolvedValue(issued('server-name'));
+    await createCertificateSigningRequest({ post, get: vi.fn() } as IssuanceApi, 'my-key', 'CSR PEM', {
+      expirationSeconds: 3600,
+    });
+
+    expect(post).toHaveBeenCalledOnce();
+    const [endpoint, resource, signal] = post.mock.calls[0] as [
+      string,
+      CertificateSigningRequest,
+      AbortSignal | undefined,
+    ];
+    expect(endpoint).toBe('certificatesigningrequests');
+    expect(signal).toBeUndefined();
     expect(resource.metadata.name).toBe('my-key');
     expect(resource.spec.signerName).toBe('enrollment');
     expect(resource.spec.usages).toEqual(['clientAuth', 'CA:false']);
@@ -86,8 +97,12 @@ describe('getCsrResource', () => {
     expect(atob(resource.spec.request)).toBe('CSR PEM');
   });
 
-  it('omits the expiration when none is requested', () => {
-    expect(getCsrResource('my-key', 'CSR PEM').spec).not.toHaveProperty('expirationSeconds');
+  it('omits the expiration when none is requested', async () => {
+    const post = vi.fn().mockResolvedValue(issued('server-name'));
+    await createCertificateSigningRequest({ post, get: vi.fn() } as IssuanceApi, 'my-key', 'CSR PEM');
+
+    const [, resource] = post.mock.calls[0] as [string, CertificateSigningRequest];
+    expect(resource.spec).not.toHaveProperty('expirationSeconds');
   });
 });
 

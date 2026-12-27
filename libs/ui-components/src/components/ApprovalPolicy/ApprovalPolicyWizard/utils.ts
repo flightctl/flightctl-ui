@@ -21,7 +21,7 @@ export type ApprovalPolicyFormValues = {
 
 export const getInitialValues = (policy?: EnrollmentApprovalPolicy): ApprovalPolicyFormValues => ({
   name: policy?.metadata.name || '',
-  // New policies start enabled. An existing policy without the optional field is disabled, as the API defaults it.
+  // New policies start disabled. An existing policy without the optional field is disabled, as the API defaults it.
   enabled: policy?.spec.enabled ?? false,
   certificateName: policy?.spec.certificateName || '',
   requireTPMVerification: policy?.spec.requireTPMVerification ?? false,
